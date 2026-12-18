@@ -22,8 +22,20 @@ export type TripParts = {
     ideaVotes: (typeof ideaVotes.$inferSelect)[];
 };
 
-export function toMember(row: MemberRow): Member {
-    return { id: row.id, name: row.name, isOwner: row.isOwner, link: row.linkToken };
+export function toMember(row: MemberRow, viewer: MemberRow): Member {
+    return {
+        id: row.id,
+        name: row.name,
+        isOwner: row.isOwner,
+        isMe: row.id === viewer.id,
+        joined: row.userId !== null,
+        link: viewer.isOwner ? row.linkToken : null,
+    };
+}
+
+export function canSee(document: DocumentRow, sharedWith: readonly string[], viewer: MemberRow): boolean {
+    if (document.addedBy === viewer.id || document.sharedWithAll || sharedWith.includes(viewer.id)) return true;
+    return document.addedBy === null && viewer.isOwner;
 }
 
 export function toPlanItem(row: PlanRow): PlanItem {
@@ -46,8 +58,12 @@ export function toSharedDocument(row: DocumentRow): SharedDocument {
     return { id: row.id, name: row.name, kind: row.kind, mime: row.mime, size: row.size, addedOn: isoDay(row.createdAt) };
 }
 
-export function toDocument(row: DocumentRow, sharedWith: string[]): TripDocument {
-    return { ...toSharedDocument(row), sharedWith: row.sharedWithAll ? "all" : sharedWith };
+export function toDocument(row: DocumentRow, sharedWith: string[], viewer: MemberRow): TripDocument {
+    return {
+        ...toSharedDocument(row),
+        sharedWith: row.sharedWithAll ? "all" : sharedWith,
+        mine: row.addedBy === viewer.id || viewer.isOwner,
+    };
 }
 
 export function toExpense(row: ExpenseRow, sharedBy: string[]): Expense {
@@ -89,7 +105,13 @@ export function toExpenses(parts: Pick<TripParts, "expenses" | "shares">): Expen
     );
 }
 
-export function toTrip(row: TripRow, parts: TripParts): Trip {
+export function toTrip(row: TripRow, parts: TripParts, viewerId?: string): Trip {
+    const viewer =
+        parts.members.find((member) => member.id === viewerId) ?? parts.members.find((member) => member.isOwner);
+    if (!viewer) throw new Error("A trip has no owner.");
+    const sharesOf = (documentId: string) =>
+        parts.documentShares.filter((share) => share.documentId === documentId).map((share) => share.memberId);
+
     return {
         id: row.id,
         name: row.name,
@@ -97,19 +119,20 @@ export function toTrip(row: TripRow, parts: TripParts): Trip {
         endsOn: row.endsOn,
         budget: row.budget,
         archived: row.archivedAt !== null,
-        link: row.linkToken,
+        role: viewer.isOwner ? "owner" : "member",
+        link: viewer.isOwner ? row.linkToken : null,
         stay: row.stay,
         ideas: toIdeas(parts),
-        lofit: row.lofitSync ? { syncedAt: row.lofitSyncedAt?.toISOString() ?? null, error: row.lofitError } : null,
-        members: parts.members.map(toMember),
+        lofit:
+            viewer.isOwner && row.lofitSync
+                ? { syncedAt: row.lofitSyncedAt?.toISOString() ?? null, error: row.lofitError }
+                : null,
+        members: parts.members.map((member) => toMember(member, viewer)),
         plan: parts.plan.map(toPlanItem),
         todos: parts.todos.map(toTodo),
-        documents: parts.documents.map((document) =>
-            toDocument(
-                document,
-                parts.documentShares.filter((share) => share.documentId === document.id).map((share) => share.memberId),
-            ),
-        ),
+        documents: parts.documents
+            .filter((document) => canSee(document, sharesOf(document.id), viewer))
+            .map((document) => toDocument(document, sharesOf(document.id), viewer)),
         expenses: toExpenses(parts),
     };
 }

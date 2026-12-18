@@ -20,6 +20,7 @@ services:
       BASE_URL: ${BASE_URL:?set BASE_URL to the URL the app is served from}
       UPLOADS_DIR: /data/uploads
       LOFIT_URL: ${LOFIT_URL:-}
+      ANDROID_APP_FINGERPRINTS: ${ANDROID_APP_FINGERPRINTS:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:?set CLIENT_IP_HEADER to the header your proxy overwrites with the caller IP, e.g. cf-connecting-ip behind Cloudflare}
     command: sh -c "node dist/migrate.js && node dist/server.js"

@@ -64,16 +64,15 @@ export async function loadParts(tripId: string): Promise<TripParts> {
     };
 }
 
-export async function loadTrip(row: TripRow): Promise<Trip> {
-    return toTrip(row, await loadParts(row.id));
+export async function loadTrip(row: TripRow, viewerId?: string): Promise<Trip> {
+    return toTrip(row, await loadParts(row.id), viewerId);
 }
 
-export async function synced(row: TripRow): Promise<Trip> {
-    const trip = await loadTrip(row);
-    if (!row.lofitSync) return trip;
-    await syncTrip(row.userId, trip);
+export async function synced(row: TripRow, viewerId?: string): Promise<Trip> {
+    if (!row.lofitSync) return loadTrip(row, viewerId);
+    await syncTrip(row.userId, await loadTrip(row));
     const [fresh] = await db.select().from(trips).where(eq(trips.id, row.id)).limit(1);
-    return loadTrip(fresh ?? row);
+    return loadTrip(fresh ?? row, viewerId);
 }
 
 type ExpenseDraft = Pick<Required<NewExpense>, "kind" | "name" | "amount" | "day" | "paidBy" | "sharedBy">;

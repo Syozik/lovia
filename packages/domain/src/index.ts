@@ -19,6 +19,7 @@ export type {
     Todo,
     Trip,
     TripDocument,
+    TripRole,
     TripSummary,
     TripSync,
 } from "./types";

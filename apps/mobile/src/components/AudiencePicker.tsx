@@ -23,7 +23,7 @@ type Props = {
 
 export function AudiencePicker({ members, groupLink, value, onChange }: Props) {
     const ui = useStyles(makeUi);
-    const friends = members.filter((member) => !member.isOwner);
+    const friends = members.filter((member) => !member.isMe);
     const [mode, setMode] = useState<Mode>(value === "all" ? "all" : value.length > 0 ? "some" : "none");
     const picked = value === "all" ? [] : value;
     const linkless = friends.filter((friend) => picked.includes(friend.id) && friend.link === null).map((friend) => friend.name);

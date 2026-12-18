@@ -26,6 +26,7 @@ import { HTTPException } from "hono/http-exception";
 import type { AuthEnv } from "../auth/session";
 import { readBooking } from "../booking";
 import { db } from "../db/client";
+import { canSee } from "../db/mappers";
 import {
     documentShares,
     documents,
@@ -61,12 +62,50 @@ async function ownedTrip(userId: string, id: string) {
     return row;
 }
 
-async function friendsOf(tripId: string, audience: Audience): Promise<string[]> {
+type MemberRow = typeof tripMembers.$inferSelect;
+
+async function memberTrip(userId: string, id: string) {
+    if (!UUID.test(id)) throw notFound("Trip");
+    const [found] = await db
+        .select({ row: trips, me: tripMembers })
+        .from(tripMembers)
+        .innerJoin(trips, eq(trips.id, tripMembers.tripId))
+        .where(and(eq(tripMembers.tripId, id), eq(tripMembers.userId, userId)))
+        .limit(1);
+    if (!found) throw notFound("Trip");
+    return found;
+}
+
+async function visibleDocument(tripId: string, documentId: string, me: MemberRow) {
+    const document = await ownedDocument(tripId, documentId);
+    const shares = await db
+        .select({ memberId: documentShares.memberId })
+        .from(documentShares)
+        .where(eq(documentShares.documentId, document.id));
+    if (!canSee(document, shares.map((share) => share.memberId), me)) throw notFound("Document");
+    return { document, mine: document.addedBy === me.id || me.isOwner };
+}
+
+async function ownExpense(tripId: string, expenseId: string, me: MemberRow) {
+    if (!UUID.test(expenseId)) throw notFound("Expense");
+    const [expense] = await db
+        .select()
+        .from(expenses)
+        .where(and(eq(expenses.id, expenseId), eq(expenses.tripId, tripId)))
+        .limit(1);
+    if (!expense) throw notFound("Expense");
+    if (!me.isOwner && expense.addedBy !== me.id) {
+        throw new HTTPException(403, { message: "Only whoever added this can change it" });
+    }
+    return expense;
+}
+
+async function friendsOf(tripId: string, audience: Audience, meId: string): Promise<string[]> {
     if (audience === "all") return [];
     const friends = await db
         .select({ id: tripMembers.id })
         .from(tripMembers)
-        .where(and(eq(tripMembers.tripId, tripId), eq(tripMembers.isOwner, false)));
+        .where(and(eq(tripMembers.tripId, tripId), ne(tripMembers.id, meId)));
     const known = new Set(friends.map((friend) => friend.id));
     const picked = [...new Set(audience)];
     if (picked.some((memberId) => !known.has(memberId))) {
@@ -117,11 +156,13 @@ async function ownedDocument(tripId: string, documentId: string) {
 
 export const tripsRoute = new Hono<AuthEnv>()
     .get("/", async (c) => {
-        const rows = await db
-            .select()
-            .from(trips)
-            .where(eq(trips.userId, c.var.userId))
+        const mine = await db
+            .select({ row: trips })
+            .from(tripMembers)
+            .innerJoin(trips, eq(trips.id, tripMembers.tripId))
+            .where(eq(tripMembers.userId, c.var.userId))
             .orderBy(asc(trips.startsOn));
+        const rows = mine.map((entry) => entry.row);
         if (rows.length === 0) return c.json<TripSummary[]>([]);
 
         const ids = rows.map((row) => row.id);
@@ -141,6 +182,7 @@ export const tripsRoute = new Hono<AuthEnv>()
                     endsOn: row.endsOn,
                     budget: row.budget,
                     archived: row.archivedAt !== null,
+                    role: row.userId === c.var.userId ? "owner" : "member",
                     memberNames: members.filter((member) => member.tripId === row.id).map((member) => member.name),
                     planCount: plan.filter((item) => item.tripId === row.id).length,
                     todoCount: own.length,
@@ -172,7 +214,7 @@ export const tripsRoute = new Hono<AuthEnv>()
                 if (!created) throw new Error("Creating a trip returned no row.");
 
                 await tx.insert(tripMembers).values([
-                    { tripId: created.id, name: c.var.userName, isOwner: true, position: 0 },
+                    { tripId: created.id, name: c.var.userName, isOwner: true, position: 0, userId },
                     ...members.map((member, index) => ({ tripId: created.id, name: member, position: index + 1 })),
                 ]);
 
@@ -182,7 +224,10 @@ export const tripsRoute = new Hono<AuthEnv>()
             return c.json(await loadTrip(row), 201);
         },
     )
-    .get("/:id", async (c) => c.json(await loadTrip(await ownedTrip(c.var.userId, c.req.param("id")))))
+    .get("/:id", async (c) => {
+        const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
+        return c.json(await loadTrip(row, me.id));
+    })
     .patch(
         "/:id",
         zValidator("json", tripPatchSchema, (result, c) => {
@@ -235,18 +280,18 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
             const { id, day, time, name, note, fixed, documentId } = c.req.valid("json");
             if (day < row.startsOn || day > row.endsOn) {
                 throw new HTTPException(400, { message: "That day is outside the trip" });
             }
-            if (documentId) await ownedDocument(row.id, documentId);
+            if (documentId) await visibleDocument(row.id, documentId, me);
 
             await db
                 .insert(planItems)
                 .values({ ...(id ? { id } : {}), tripId: row.id, day, time, name, note, fixed, documentId })
                 .onConflictDoNothing();
-            return c.json(await loadTrip(row), 201);
+            return c.json(await loadTrip(row, me.id), 201);
         },
     )
     .put(
@@ -255,14 +300,14 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
             const itemId = c.req.param("itemId");
             if (!UUID.test(itemId)) throw notFound("Plan item");
             const { day, time, name, note, fixed, documentId } = c.req.valid("json");
             if (day < row.startsOn || day > row.endsOn) {
                 throw new HTTPException(400, { message: "That day is outside the trip" });
             }
-            if (documentId) await ownedDocument(row.id, documentId);
+            if (documentId) await visibleDocument(row.id, documentId, me);
 
             const [updated] = await db
                 .update(planItems)
@@ -270,15 +315,15 @@ export const tripsRoute = new Hono<AuthEnv>()
                 .where(and(eq(planItems.id, itemId), eq(planItems.tripId, row.id)))
                 .returning({ id: planItems.id });
             if (!updated) throw notFound("Plan item");
-            return c.json(await loadTrip(row));
+            return c.json(await loadTrip(row, me.id));
         },
     )
     .delete("/:id/plan/:itemId", async (c) => {
-        const row = await ownedTrip(c.var.userId, c.req.param("id"));
+        const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
         const itemId = c.req.param("itemId");
         if (!UUID.test(itemId)) throw notFound("Plan item");
         await db.delete(planItems).where(and(eq(planItems.id, itemId), eq(planItems.tripId, row.id)));
-        return c.json(await loadTrip(row));
+        return c.json(await loadTrip(row, me.id));
     })
     .post(
         "/:id/todos",
@@ -286,7 +331,7 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
             const { id, name, due, ownerId, shared } = c.req.valid("json");
 
             if (ownerId) {
@@ -302,7 +347,7 @@ export const tripsRoute = new Hono<AuthEnv>()
                 .insert(todos)
                 .values({ ...(id ? { id } : {}), tripId: row.id, name, due, ownerId, shared })
                 .onConflictDoNothing();
-            return c.json(await loadTrip(row), 201);
+            return c.json(await loadTrip(row, me.id), 201);
         },
     )
     .patch(
@@ -311,7 +356,7 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
             const todoId = c.req.param("todoId");
             if (!UUID.test(todoId)) throw notFound("To-do");
 
@@ -328,15 +373,15 @@ export const tripsRoute = new Hono<AuthEnv>()
                 .where(and(eq(todos.id, todoId), eq(todos.tripId, row.id)))
                 .returning({ id: todos.id });
             if (!updated) throw notFound("To-do");
-            return c.json(await loadTrip(row));
+            return c.json(await loadTrip(row, me.id));
         },
     )
     .delete("/:id/todos/:todoId", async (c) => {
-        const row = await ownedTrip(c.var.userId, c.req.param("id"));
+        const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
         const todoId = c.req.param("todoId");
         if (!UUID.test(todoId)) throw notFound("To-do");
         await db.delete(todos).where(and(eq(todos.id, todoId), eq(todos.tripId, row.id)));
-        return c.json(await loadTrip(row));
+        return c.json(await loadTrip(row, me.id));
     })
     .post(
         "/:id/documents",
@@ -348,10 +393,10 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
             const { id, name, kind, file } = c.req.valid("form");
             const audience = parseAudience(c.req.valid("form").sharedWith);
-            const sharedWith = await friendsOf(row.id, audience);
+            const sharedWith = await friendsOf(row.id, audience, me.id);
 
             const bytes = new Uint8Array(await file.arrayBuffer());
             const mime = sniffMime(bytes);
@@ -367,6 +412,7 @@ export const tripsRoute = new Hono<AuthEnv>()
                     mime,
                     size: bytes.length,
                     sharedWithAll: audience === "all",
+                    addedBy: me.id,
                 })
                 .onConflictDoNothing()
                 .returning({ id: documents.id });
@@ -383,7 +429,7 @@ export const tripsRoute = new Hono<AuthEnv>()
                     throw error;
                 }
             }
-            return c.json(await loadTrip(row), 201);
+            return c.json(await loadTrip(row, me.id), 201);
         },
     )
     .post(
@@ -396,7 +442,7 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
+            const { row } = await memberTrip(c.var.userId, c.req.param("id"));
             const bytes = new Uint8Array(await c.req.valid("form").file.arrayBuffer());
             const mime = sniffMime(bytes);
             if (!mime) throw new HTTPException(400, { message: "Add a PDF or a JPEG, PNG or WebP image." });
@@ -411,8 +457,8 @@ export const tripsRoute = new Hono<AuthEnv>()
         },
     )
     .get("/:id/documents/:documentId/file", async (c) => {
-        const row = await ownedTrip(c.var.userId, c.req.param("id"));
-        const document = await ownedDocument(row.id, c.req.param("documentId"));
+        const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
+        const { document } = await visibleDocument(row.id, c.req.param("documentId"), me);
         return documentFile(document, Boolean(c.req.query("download")), "private, max-age=3600");
     })
     .patch(
@@ -421,10 +467,11 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
-            const document = await ownedDocument(row.id, c.req.param("documentId"));
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
+            const { document, mine } = await visibleDocument(row.id, c.req.param("documentId"), me);
+            if (!mine) throw new HTTPException(403, { message: "Only whoever added this can change who sees it" });
             const audience = c.req.valid("json").sharedWith;
-            const sharedWith = await friendsOf(row.id, audience);
+            const sharedWith = await friendsOf(row.id, audience, document.addedBy ?? me.id);
 
             await db.transaction(async (tx) => {
                 await tx.update(documents).set({ sharedWithAll: audience === "all" }).where(eq(documents.id, document.id));
@@ -433,7 +480,7 @@ export const tripsRoute = new Hono<AuthEnv>()
                     await tx.insert(documentShares).values(sharedWith.map((memberId) => ({ documentId: document.id, memberId })));
                 }
             });
-            return c.json(await loadTrip(row));
+            return c.json(await loadTrip(row, me.id));
         },
     )
     .post(
@@ -479,12 +526,13 @@ export const tripsRoute = new Hono<AuthEnv>()
         return c.json(await loadTrip(row));
     })
     .delete("/:id/documents/:documentId", async (c) => {
-        const row = await ownedTrip(c.var.userId, c.req.param("id"));
-        const document = await ownedDocument(row.id, c.req.param("documentId"));
+        const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
+        const { document, mine } = await visibleDocument(row.id, c.req.param("documentId"), me);
+        if (!mine) throw new HTTPException(403, { message: "Only whoever added this can delete it" });
         await db.update(planItems).set({ documentId: null }).where(eq(planItems.documentId, document.id));
         await db.delete(documents).where(eq(documents.id, document.id));
         await files().remove(row.id, document.id);
-        return c.json(await loadTrip(row));
+        return c.json(await loadTrip(row, me.id));
     })
     .post(
         "/:id/expenses",
@@ -492,10 +540,10 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
             const draft = c.req.valid("json");
-            await writeExpense(row.id, draft, { id: draft.id });
-            return c.json(await synced(row), 201);
+            await writeExpense(row.id, draft, { id: draft.id, ...(me.isOwner ? {} : { addedBy: me.id }) });
+            return c.json(await synced(row, me.id), 201);
         },
     )
     .put(
@@ -504,19 +552,19 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
             const expenseId = c.req.param("expenseId");
-            if (!UUID.test(expenseId)) throw notFound("Expense");
+            await ownExpense(row.id, expenseId, me);
             await writeExpense(row.id, c.req.valid("json"), { replace: expenseId });
-            return c.json(await synced(row));
+            return c.json(await synced(row, me.id));
         },
     )
     .delete("/:id/expenses/:expenseId", async (c) => {
-        const row = await ownedTrip(c.var.userId, c.req.param("id"));
+        const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
         const expenseId = c.req.param("expenseId");
-        if (!UUID.test(expenseId)) throw notFound("Expense");
+        await ownExpense(row.id, expenseId, me);
         await db.delete(expenses).where(and(eq(expenses.id, expenseId), eq(expenses.tripId, row.id)));
-        return c.json(await synced(row));
+        return c.json(await synced(row, me.id));
     })
     .patch(
         "/:id/members/:memberId",
@@ -569,7 +617,7 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
             const { id, title, note } = c.req.valid("json");
             const labels = [...new Set(c.req.valid("json").options)];
             const options = labels.length >= 2 ? labels : ["Yes", "No"];
@@ -585,7 +633,7 @@ export const tripsRoute = new Hono<AuthEnv>()
                     .insert(ideaOptions)
                     .values(options.map((label, position) => ({ ideaId: created.id, label, position })));
             });
-            return c.json(await loadTrip(row), 201);
+            return c.json(await loadTrip(row, me.id), 201);
         },
     )
     .patch(
@@ -617,19 +665,25 @@ export const tripsRoute = new Hono<AuthEnv>()
             if (!result.success) return invalidBody(c, result.error.issues);
         }),
         async (c) => {
-            const row = await ownedTrip(c.var.userId, c.req.param("id"));
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
             const ideaId = c.req.param("ideaId");
             if (!UUID.test(ideaId)) throw notFound("Idea");
-            const [owner] = await db
-                .select({ id: tripMembers.id })
-                .from(tripMembers)
-                .where(and(eq(tripMembers.tripId, row.id), eq(tripMembers.isOwner, true)))
-                .limit(1);
-            if (!owner) throw notFound("Trip");
-            await castVote(row.id, ideaId, owner.id, c.req.valid("json").optionId);
-            return c.json(await loadTrip(row));
+            await castVote(row.id, ideaId, me.id, c.req.valid("json").optionId);
+            return c.json(await loadTrip(row, me.id));
         },
     )
+    .post("/:id/leave", async (c) => {
+        const { me } = await memberTrip(c.var.userId, c.req.param("id"));
+        if (me.isOwner) throw new HTTPException(400, { message: "You own this trip. Delete or archive it instead." });
+        await db.update(tripMembers).set({ userId: null }).where(eq(tripMembers.id, me.id));
+        return c.json({ left: true });
+    })
+    .delete("/:id/members/:memberId/account", async (c) => {
+        const row = await ownedTrip(c.var.userId, c.req.param("id"));
+        const member = await friendOn(row.id, c.req.param("memberId"));
+        await db.update(tripMembers).set({ userId: null }).where(eq(tripMembers.id, member.id));
+        return c.json(await loadTrip(row));
+    })
     .post(
         "/:id/lofit",
         zValidator("json", lofitToggleSchema, (result, c) => {

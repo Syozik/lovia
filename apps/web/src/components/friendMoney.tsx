@@ -35,7 +35,6 @@ function PaidSheet({ token, trip, onClose }: Props & { onClose: () => void }) {
                         className="input"
                         placeholder="Taxi from the airport"
                         maxLength={80}
-                        autoFocus
                         value={name}
                         onChange={(event) => setName(event.target.value)}
                     />
@@ -165,7 +164,7 @@ export function FriendMoney({ token, trip }: Props) {
                     <Plus size={16} strokeWidth={1.5} aria-hidden />I paid for something
                 </button>
             ) : (
-                <span className="row-note">To add what you paid, ask {trip.owner} for your own link.</span>
+                <span className="row-note">Join the trip to add what you paid.</span>
             )}
             {remove.error && <span className="form-error">{friendly(remove.error)}</span>}
             {paying && <PaidSheet token={token} trip={trip} onClose={() => setPaying(false)} />}

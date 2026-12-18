@@ -1,6 +1,6 @@
 import { useAddExpense, useDeleteExpense } from "@lovia/api";
 import { balances, isoDay, settleUp, spentBy, totalSpent } from "@lovia/domain";
-import type { Transfer, Trip } from "@lovia/domain";
+import type { Expense, Transfer, Trip } from "@lovia/domain";
 import { expenseNote, money, who } from "@lovia/view";
 import { Plus, X } from "lucide-react";
 import type { AddTarget } from "../navigation";
@@ -21,8 +21,9 @@ export function MoneyTab({ trip, onAdd }: Props) {
     const add = useAddExpense(trip.id);
     const remove = useDeleteExpense(trip.id);
     const spent = totalSpent(trip.expenses);
-    const owner = trip.members.find((member) => member.isOwner);
+    const owner = trip.members.find((member) => member.isMe);
     const group = trip.members.length > 1;
+    const canChange = (expense: Expense) => trip.role === "owner" || expense.addedBy === owner?.id;
     const transfers = settleUp(balances(trip.members, trip.expenses));
     const left = trip.budget === null ? null : trip.budget - spent;
 
@@ -87,7 +88,7 @@ export function MoneyTab({ trip, onAdd }: Props) {
                 </section>
             )}
 
-            <section className="section">
+            <section className="section money-expenses">
                 <div className="section-head">
                     <span className="kicker kicker-accent">Expenses</span>
                 </div>
@@ -101,7 +102,7 @@ export function MoneyTab({ trip, onAdd }: Props) {
                             <li className="row" key={expense.id}>
                                 <button
                                     className="row-main row-open"
-                                    disabled={expense.kind === "payment"}
+                                    disabled={expense.kind === "payment" || !canChange(expense)}
                                     onClick={() => onAdd({ kind: "expense", expense })}
                                 >
                                     <span className="row-title">{expense.name}</span>
@@ -111,13 +112,15 @@ export function MoneyTab({ trip, onAdd }: Props) {
                                     </span>
                                 </button>
                                 <span className="amount">€ {money(expense.amount)}</span>
-                                <button
-                                    className="icon-quiet"
-                                    aria-label={`Remove ${expense.name}`}
-                                    onClick={() => remove.mutate(expense.id)}
-                                >
-                                    <X size={15} strokeWidth={1.5} aria-hidden />
-                                </button>
+                                {canChange(expense) && (
+                                    <button
+                                        className="icon-quiet"
+                                        aria-label={`Remove ${expense.name}`}
+                                        onClick={() => remove.mutate(expense.id)}
+                                    >
+                                        <X size={15} strokeWidth={1.5} aria-hidden />
+                                    </button>
+                                )}
                             </li>
                         ))}
                     </ul>
@@ -129,7 +132,7 @@ export function MoneyTab({ trip, onAdd }: Props) {
                 Add an expense
             </button>
 
-            <LofitCard trip={trip} />
+            {trip.role === "owner" && <LofitCard trip={trip} />}
         </>
     );
 }

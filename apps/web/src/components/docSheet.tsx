@@ -27,7 +27,7 @@ export function DocSheet({ trip, document, onClose }: Props) {
 
             <DocPreview url={url} document={document} />
 
-            {members.length > 1 && (
+            {document.mine && members.length > 1 && (
                 <AudiencePicker
                     name="doc-audience"
                     members={members}
@@ -61,14 +61,16 @@ export function DocSheet({ trip, document, onClose }: Props) {
                         <Download size={16} strokeWidth={1.5} aria-hidden />
                         Download
                     </a>
-                    <button
-                        className="btn btn-secondary btn-icon actions-fixed"
-                        aria-label="Delete"
-                        title="Delete"
-                        onClick={() => setConfirming(true)}
-                    >
-                        <Trash2 size={16} strokeWidth={1.5} aria-hidden />
-                    </button>
+                    {document.mine && (
+                        <button
+                            className="btn btn-secondary btn-icon actions-fixed"
+                            aria-label="Delete"
+                            title="Delete"
+                            onClick={() => setConfirming(true)}
+                        >
+                            <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+                        </button>
+                    )}
                 </div>
             )}
             {remove.error && <span className="form-error">{friendly(remove.error)}</span>}

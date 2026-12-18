@@ -1,4 +1,5 @@
 import { useUpdateTrip } from "@lovia/api";
+import { FoldKicker } from "./foldKicker";
 import type { Stay, Trip } from "@lovia/domain";
 import { useState } from "react";
 import { friendly } from "../navigation";
@@ -70,10 +71,12 @@ export function StaySection({ trip }: { trip: Trip }) {
     return (
         <section className="section">
             <div className="section-head">
-                <span className="kicker kicker-accent">Stay</span>
-                <button className="btn btn-ghost link" onClick={() => setEditing(true)}>
-                    {trip.stay ? "Edit" : "Add details"}
-                </button>
+                <FoldKicker id="stay">Stay</FoldKicker>
+                {trip.role === "owner" && (
+                    <button className="btn btn-ghost link" onClick={() => setEditing(true)}>
+                        {trip.stay ? "Edit" : "Add details"}
+                    </button>
+                )}
             </div>
             {trip.stay ? (
                 <StayCard stay={trip.stay} />

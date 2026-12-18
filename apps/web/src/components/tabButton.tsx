@@ -13,6 +13,7 @@ export function TabButton({ title, icon: Icon, isActive, onClick }: TabButtonPro
         <button
             className={`${styles.tabButton}${isActive ? ` ${styles.active}` : ""}`}
             onClick={onClick}
+            aria-current={isActive ? "page" : undefined}
         >
             <Icon className={styles.icon} size={16} strokeWidth={isActive ? 2 : 1.5} aria-hidden />
             <span className={styles.label}>{title}</span>

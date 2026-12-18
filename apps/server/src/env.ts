@@ -46,6 +46,8 @@ export const env = {
     webUrl: (process.env.WEB_URL ?? (production ? baseUrl() : "http://localhost:5174")).replace(/\/$/, ""),
     lofitUrl: (process.env.LOFIT_URL ?? (production ? "" : "http://localhost:8787")).replace(/\/$/, "") || null,
     anthropicApiKey: process.env.ANTHROPIC_API_KEY,
+    androidPackage: process.env.ANDROID_APP_PACKAGE ?? "app.lovia",
+    androidFingerprints: (process.env.ANDROID_APP_FINGERPRINTS ?? "4C:D2:85:38:FF:E4:02:2E:F2:6C:77:B9:C6:44:80:DF:F1:E2:B6:C2:F5:84:D4:83:D3:01:9F:5F:22:56:C3:88").split(",").map((entry) => entry.trim()).filter(Boolean),
     uploadsDir: process.env.UPLOADS_DIR ?? "./uploads",
     migrationsDir: process.env.MIGRATIONS_DIR ?? "./drizzle",
     production,

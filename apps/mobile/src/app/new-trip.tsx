@@ -2,14 +2,14 @@ import { useAddTrip } from "@lovia/api";
 import { longDay } from "@lovia/view";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {Pressable, Text, View } from "react-native";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { pickDay } from "../components/pickers";
 import { selectTrip } from "../selection";
 import { useStyles } from "../theme";
 import { makeUi } from "../ui";
+import { SheetScreen } from "../components/Sheet";
 
 export default function NewTripScreen() {
     const ui = useStyles(makeUi);
@@ -64,11 +64,9 @@ export default function NewTripScreen() {
     }
 
     return (
-        <SafeAreaView style={ui.fill}>
-            <ScrollView contentContainerStyle={[ui.content, ui.form]} keyboardShouldPersistTaps="handled">
-                <Text style={ui.screenTitle}>Plan a new trip</Text>
+        <SheetScreen title="Plan a new trip">
 
-                <Field label="Where to" placeholder="Lisbon" value={name} onChangeText={setName} autoFocus />
+                <Field label="Where to" placeholder="Lisbon" value={name} onChangeText={setName} />
 
                 <View style={ui.pair}>
                     {day("From", startsOn, (next) => {
@@ -99,8 +97,6 @@ export default function NewTripScreen() {
                 {add.error && <Text style={ui.error}>{add.error.message.replace(/^API \d+: /, "")}</Text>}
 
                 <Button label={add.isPending ? "One moment…" : "Create trip"} disabled={blocked} onPress={submit} />
-                <Button variant="ghost" label="Cancel" onPress={() => router.back()} />
-            </ScrollView>
-        </SafeAreaView>
+            </SheetScreen>
     );
 }

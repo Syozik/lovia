@@ -1,3 +1,4 @@
+import { File as StoredFile } from "expo-file-system";
 import { newId, useAddDocument, useAddExpense, useAddPlanItem, useReadBooking } from "@lovia/api";
 import type { Audience, BookingDraft, DocKind, Trip } from "@lovia/domain";
 import { fileSize, longDay, money } from "@lovia/view";
@@ -40,7 +41,7 @@ export function DocForm({ trip, onDone }: { trip: Trip; onDone: () => void }) {
     const addPlan = useAddPlanItem(trip.id);
     const addExpense = useAddExpense(trip.id);
     const read = useReadBooking(trip.id);
-    const owner = trip.members.find((member) => member.isOwner);
+    const owner = trip.members.find((member) => member.isMe);
     const [file, setFile] = useState<Picked | null>(null);
     const [name, setName] = useState("");
     const [kind, setKind] = useState<DocKind>("travel");
@@ -74,7 +75,7 @@ export function DocForm({ trip, onDone }: { trip: Trip; onDone: () => void }) {
     }
 
     function upload(picked: Picked): File {
-        return { uri: picked.uri, name: picked.name, type: picked.type } as unknown as File;
+        return new StoredFile(picked.uri) as unknown as File;
     }
 
     function readDetails() {

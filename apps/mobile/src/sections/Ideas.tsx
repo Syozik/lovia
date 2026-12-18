@@ -1,4 +1,5 @@
 import { useCloseIdea, useDeleteIdea, useVote } from "@lovia/api";
+import { FoldSection } from "../components/FoldSection";
 import type { Trip } from "@lovia/domain";
 import { list } from "@lovia/view";
 import { useRouter } from "expo-router";
@@ -17,18 +18,22 @@ export function IdeasSection({ trip }: { trip: Trip }) {
     const vote = useVote(trip.id);
     const close = useCloseIdea(trip.id);
     const remove = useDeleteIdea(trip.id);
-    const me = trip.members.find((member) => member.isOwner)?.id ?? null;
+    const me = trip.members.find((member) => member.isMe)?.id ?? null;
     const error = friendly(vote.error) ?? friendly(close.error) ?? friendly(remove.error);
     const nameOf = (id: string) => (id === me ? "you" : (trip.members.find((person) => person.id === id)?.name ?? "someone"));
 
     return (
-        <View style={ui.section}>
-            <View style={ui.sectionHead}>
-                <Text style={[ui.kicker, ui.kickerAccent]}>Ideas</Text>
+        <FoldSection
+            id="ideas"
+            label="Ideas"
+            action={
+                <>
                 <Text style={ui.link} onPress={() => router.push("/new-idea")}>
                     Ask the group
                 </Text>
-            </View>
+                </>
+            }
+        >
 
             {trip.ideas.length === 0 && (
                 <View style={[ui.panel, ui.empty]}>
@@ -96,7 +101,7 @@ export function IdeasSection({ trip }: { trip: Trip }) {
             })}
 
             {error && <Text style={ui.error}>{error}</Text>}
-        </View>
+        </FoldSection>
     );
 }
 

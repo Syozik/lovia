@@ -1,16 +1,41 @@
 import { useAddMember, useMemberLink, useRemoveMember, useRenameMember } from "@lovia/api";
+import { FoldKicker } from "./foldKicker";
 import type { Trip } from "@lovia/domain";
-import { Check, Copy, Link, Trash2, X } from "lucide-react";
+import { Check, Copy, Link, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { friendly } from "../navigation";
 
 function friendUrl(token: string): string {
-    return `${window.location.origin}/#/friend/${token}`;
+    return `${window.location.origin}/friend/${token}`;
 }
 
-type Entry = { memberId: string | null; title: string; link: string | null };
+type Entry = { memberId: string | null; title: string; link: string | null; joined?: boolean };
+
+function PeopleList({ trip }: { trip: Trip }) {
+    return (
+        <section className="section">
+            <div className="section-head">
+                <FoldKicker id="people">People</FoldKicker>
+            </div>
+            <ul className="panel rows-panel">
+                {trip.members.map((member) => (
+                    <li className="row row-tight" key={member.id}>
+                        <div className="row-main">
+                            <div className="row-title">{member.isMe ? "You" : member.name}</div>
+                        </div>
+                        <span className="row-note">{member.isOwner ? "Runs the trip" : member.joined ? "Joined" : "Not joined yet"}</span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
 
 export function PeopleSection({ trip }: { trip: Trip }) {
+    return trip.role === "owner" ? <PeopleManage trip={trip} /> : <PeopleList trip={trip} />;
+}
+
+function PeopleManage({ trip }: { trip: Trip }) {
     const change = useMemberLink(trip.id);
     const add = useAddMember(trip.id);
     const [adding, setAdding] = useState(false);
@@ -23,7 +48,7 @@ export function PeopleSection({ trip }: { trip: Trip }) {
 
     const entries: Entry[] = [
         ...(friends.length > 0 ? [{ memberId: null, title: "Everyone", link: trip.link }] : []),
-        ...friends.map((friend) => ({ memberId: friend.id, title: friend.name, link: friend.link })),
+        ...friends.map((friend) => ({ memberId: friend.id, title: friend.name, link: friend.link, joined: friend.joined })),
     ];
 
     async function copy(entry: Entry, link: string) {
@@ -52,7 +77,7 @@ export function PeopleSection({ trip }: { trip: Trip }) {
     return (
         <section className="section">
             <div className="section-head">
-                <span className="kicker kicker-accent">People</span>
+                <FoldKicker id="people">People</FoldKicker>
                 {!adding && (
                     <button className="btn btn-ghost link" onClick={() => setAdding(true)}>
                         Add a person
@@ -111,6 +136,7 @@ export function PeopleSection({ trip }: { trip: Trip }) {
                                     onClick={() => setRenaming({ memberId: entry.memberId ?? "", name: entry.title })}
                                 >
                                     <span className="row-title">{entry.title}</span>
+                                    {entry.joined && <span className="row-note">Joined</span>}
                                 </button>
                             ) : (
                                 <div className="row-main">
@@ -129,13 +155,13 @@ export function PeopleSection({ trip }: { trip: Trip }) {
                             </button>
                             {entry.link && (
                                 <button
-                                    className="icon-quiet"
+                                    className="icon-quiet icon-danger"
                                     aria-label={`Turn off the link for ${entry.title}`}
                                     title="Turn off this link"
                                     disabled={change.isPending}
                                     onClick={() => change.mutate({ memberId: entry.memberId, on: false })}
                                 >
-                                    <X size={15} strokeWidth={1.5} aria-hidden />
+                                    <Trash2 size={15} strokeWidth={1.5} aria-hidden />
                                 </button>
                             )}
                         </li>

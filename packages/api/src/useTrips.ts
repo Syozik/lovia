@@ -33,6 +33,8 @@ import {
     fetchFriendTrip,
     fetchTrip,
     fetchTrips,
+    joinTrip,
+    leaveTrip,
     readBooking,
     removeFriendExpense,
     removeMember,
@@ -198,6 +200,28 @@ export function useMemberLink(tripId: string) {
 
 export function useFriendTrip(token: string) {
     return useQuery({ queryKey: ["friend", token], queryFn: () => fetchFriendTrip(token), retry: false });
+}
+
+export function useJoinTrip(token: string) {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: (as: { memberId?: string; name?: string }) => joinTrip(token, as),
+        onSuccess: () => {
+            void client.invalidateQueries({ queryKey: TRIPS });
+            void client.invalidateQueries({ queryKey: ["friend", token] });
+        },
+    });
+}
+
+export function useLeaveTrip() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: leaveTrip,
+        onSuccess: (_, id) => {
+            client.removeQueries({ queryKey: tripKey(id) });
+            void client.invalidateQueries({ queryKey: TRIPS });
+        },
+    });
 }
 
 export function useAddMember(tripId: string) {

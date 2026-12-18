@@ -39,7 +39,6 @@ export function TodoForm({ trip, existing, onDone }: Props) {
                 placeholder="Buy Pena Palace tickets"
                 value={name}
                 onChangeText={setName}
-                autoFocus={!existing}
             />
 
             {trip.members.length > 1 && (
@@ -50,7 +49,7 @@ export function TodoForm({ trip, existing, onDone }: Props) {
                         {trip.members.map((member) => (
                             <Choice
                                 key={member.id}
-                                label={member.isOwner ? "You" : member.name}
+                                label={member.isMe ? "You" : member.name}
                                 active={ownerId === member.id}
                                 onPress={() => setOwnerId(member.id)}
                             />

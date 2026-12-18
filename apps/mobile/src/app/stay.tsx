@@ -2,14 +2,14 @@ import { useTrip, useUpdateTrip } from "@lovia/api";
 import type { Stay, Trip } from "@lovia/domain";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {Text } from "react-native";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { friendly } from "../format";
 import { useSelectedTrip } from "../selection";
 import { useStyles } from "../theme";
 import { makeUi } from "../ui";
+import { SheetScreen } from "../components/Sheet";
 
 const EMPTY: Stay = { place: "", address: "", checkIn: "", checkOut: "", wifi: "", doorCode: "", notes: "" };
 
@@ -60,18 +60,13 @@ function StayForm({ trip, onDone }: { trip: Trip; onDone: () => void }) {
 }
 
 export default function StayScreen() {
-    const ui = useStyles(makeUi);
     const router = useRouter();
     const { data: trip } = useTrip(useSelectedTrip() ?? null);
     const done = () => router.back();
 
     return (
-        <SafeAreaView style={ui.fill}>
-            <ScrollView contentContainerStyle={[ui.content, ui.form]} keyboardShouldPersistTaps="handled">
-                <Text style={ui.screenTitle}>Where you are staying</Text>
+        <SheetScreen title="Where you are staying">
                 {trip && <StayForm trip={trip} onDone={done} />}
-                <Button variant="ghost" label="Cancel" onPress={done} />
-            </ScrollView>
-        </SafeAreaView>
+            </SheetScreen>
     );
 }

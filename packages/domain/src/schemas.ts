@@ -97,6 +97,10 @@ export const newIdeaSchema = z.object({
 
 export const bookingFileSchema = z.object({ file: z.file() });
 
+export const joinSchema = z
+    .object({ memberId: z.uuid().optional(), name: name.max(40).optional() })
+    .refine((join) => !(join.memberId && join.name), { message: "Pick a name or add a new one, not both." });
+
 export const ideaPatchSchema = z.object({ closed: z.boolean() });
 
 export const voteSchema = z.object({ optionId: z.uuid().nullable() });

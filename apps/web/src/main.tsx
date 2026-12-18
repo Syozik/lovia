@@ -5,6 +5,7 @@ import { configureApi, configureAuth } from "@lovia/api";
 import "./index.css";
 import "./theme";
 import App from "./App.tsx";
+import "./desktop.css";
 
 configureApi(window.location.origin);
 configureAuth(window.location.origin);

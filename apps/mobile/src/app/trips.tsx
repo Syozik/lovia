@@ -5,7 +5,6 @@ import { dayRange, plural, whenLabel, yearOf } from "@lovia/view";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { AppUpdate } from "../components/AppUpdate";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
 import { selectTrip } from "../selection";
@@ -84,7 +83,6 @@ export default function TripsScreen() {
             )}
 
             <Button label="Plan a new trip" onPress={() => router.push("/new-trip")} />
-            <AppUpdate />
         </Screen>
     );
 }

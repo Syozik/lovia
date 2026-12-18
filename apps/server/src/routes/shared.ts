@@ -16,9 +16,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const gone = () => new HTTPException(404, { message: "This link no longer works" });
 
-type Visitor = { tripId: string; memberId: string | null; name: string | null };
+export type Visitor = { tripId: string; memberId: string | null; name: string | null };
 
-async function visitor(token: string): Promise<Visitor> {
+export async function visitor(token: string): Promise<Visitor> {
     if (!TOKEN.test(token)) throw gone();
     const [member] = await db
         .select()
@@ -65,6 +65,14 @@ async function view(who: Visitor): Promise<FriendTrip> {
         you: who.name,
         youId: who.memberId,
         owner: parts.members.find((person) => person.isOwner)?.name ?? "",
+        tripId: trip.id,
+        joinable:
+            who.memberId === null
+                ? parts.members
+                      .filter((person) => !person.isOwner && person.userId === null)
+                      .map((person) => ({ id: person.id, name: person.name }))
+                : [],
+        claimed: parts.members.some((person) => person.id === who.memberId && person.userId !== null),
         people: parts.members.map((person) => person.name),
         members: parts.members.map((person) => ({ id: person.id, name: person.name, isOwner: person.isOwner })),
         plan: parts.plan.map(toPlanItem).map((item) => ({

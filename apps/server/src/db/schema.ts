@@ -1,5 +1,5 @@
 import type { Cents, DocKind, ExpenseKind, Stay } from "@lovia/domain";
-import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const money = (name: string) => bigint(name, { mode: "number" }).$type<Cents>();
 
@@ -108,8 +108,13 @@ export const tripMembers = pgTable(
         isOwner: boolean("is_owner").notNull().default(false),
         position: integer("position").notNull(),
         linkToken: text("link_token").unique(),
+        userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     },
-    (table) => [index("trip_members_trip_idx").on(table.tripId)],
+    (table) => [
+        index("trip_members_trip_idx").on(table.tripId),
+        index("trip_members_user_idx").on(table.userId),
+        uniqueIndex("trip_members_trip_user_idx").on(table.tripId, table.userId),
+    ],
 );
 
 export const planItems = pgTable(
@@ -153,6 +158,7 @@ export const documents = pgTable(
         mime: text("mime").notNull(),
         size: integer("size").notNull(),
         sharedWithAll: boolean("shared_with_all").notNull().default(false),
+        addedBy: uuid("added_by").references(() => tripMembers.id, { onDelete: "cascade" }),
         createdAt: instant("created_at").notNull().defaultNow(),
     },
     (table) => [index("documents_trip_idx").on(table.tripId)],

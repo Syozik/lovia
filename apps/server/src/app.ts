@@ -5,11 +5,12 @@ import { guardSignIn } from "./auth/lockout";
 import { requireSession } from "./auth/session";
 import type { AuthEnv } from "./auth/session";
 import { connection } from "./db/client";
+import { joinRoute } from "./routes/join";
 import { lofitCallbackRoute, lofitRoute } from "./routes/lofit";
 import { sharedRoute } from "./routes/shared";
 import { tripsRoute } from "./routes/trips";
 
-const resources = new Hono<AuthEnv>().use(requireSession).route("/trips", tripsRoute).route("/lofit", lofitRoute);
+const resources = new Hono<AuthEnv>().use(requireSession).route("/trips", tripsRoute).route("/lofit", lofitRoute).route("/join", joinRoute);
 
 export const app = new Hono()
     .basePath("/api")

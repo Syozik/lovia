@@ -4,8 +4,8 @@ import { documentNote, isImage } from "@lovia/view";
 import type { File } from "expo-file-system";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import Pdf from "react-native-pdf";
 import { AudiencePicker } from "../components/AudiencePicker";
 import { Button } from "../components/Button";
 import { fetchDocument, forgetDocument, isOnPhone, openDocument, shareDocument } from "../documents";
@@ -14,6 +14,7 @@ import { useSelectedTrip } from "../selection";
 import type { Colors } from "../theme";
 import { radius, useStyles, useTheme } from "../theme";
 import { makeUi } from "../ui";
+import { SheetScreen } from "../components/Sheet";
 
 function Viewer({ tripId, document, groupLink, onDone }: { tripId: string; document: TripDocument; groupLink: boolean; onDone: () => void }) {
     const ui = useStyles(makeUi);
@@ -25,6 +26,8 @@ function Viewer({ tripId, document, groupLink, onDone }: { tripId: string; docum
     const [file, setFile] = useState<File | null>(null);
     const [failed, setFailed] = useState(false);
     const [confirming, setConfirming] = useState(false);
+    const [unreadable, setUnreadable] = useState(false);
+    const [pageCount, setPageCount] = useState<number | null>(null);
     const [problem, setProblem] = useState<string | null>(null);
     const image = isImage(document);
     const { id, mime, name } = document;
@@ -63,6 +66,27 @@ function Viewer({ tripId, document, groupLink, onDone }: { tripId: string; docum
                     <Image source={{ uri: file.uri }} style={styles.preview} resizeMode="contain" />
                 </Pressable>
             )}
+            {!image && file && !unreadable && (
+                <View style={styles.pdf}>
+                    <Pdf
+                        source={{ uri: file.uri }}
+                        style={styles.pdfPages}
+                        fitPolicy={0}
+                        spacing={8}
+                        trustAllCerts={false}
+                        onLoadComplete={(pages) => setPageCount(pages)}
+                        onError={() => setUnreadable(true)}
+                    />
+                </View>
+            )}
+            {!image && file && !unreadable && pageCount !== null && pageCount > 1 && (
+                <Text style={ui.rowNote}>{pageCount} pages · scroll to read</Text>
+            )}
+            {unreadable && (
+                <View style={[ui.panel, ui.empty]}>
+                    <Text style={ui.emptyText}>No preview for this file. Open it in another app.</Text>
+                </View>
+            )}
             {!file && !failed && (
                 <View style={[ui.panel, ui.empty]}>
                     <ActivityIndicator color={colors.accent} />
@@ -90,7 +114,7 @@ function Viewer({ tripId, document, groupLink, onDone }: { tripId: string; docum
                 />
             </View>
 
-            {trip && (
+            {trip && document.mine && (
                 <AudiencePicker
                     key={document.id}
                     members={trip.members}
@@ -126,7 +150,7 @@ function Viewer({ tripId, document, groupLink, onDone }: { tripId: string; docum
                     </View>
                 </View>
             ) : (
-                <Button variant="danger" label="Delete" onPress={() => setConfirming(true)} />
+                document.mine && <Button variant="danger" label="Delete" onPress={() => setConfirming(true)} />
             )}
         </>
     );
@@ -142,15 +166,12 @@ export default function DocumentScreen() {
     const done = () => router.back();
 
     return (
-        <SafeAreaView style={ui.fill}>
-            <ScrollView contentContainerStyle={[ui.content, ui.form]} keyboardShouldPersistTaps="handled">
+        <SheetScreen title={document?.name ?? "Document"}>
                 {trip && tripId && document && (
                     <Viewer key={document.id} tripId={tripId} document={document} groupLink={trip.link !== null} onDone={done} />
                 )}
                 {trip && !document && <Text style={ui.emptyText}>This document is no longer on the trip.</Text>}
-                <Button variant="ghost" label="Close" onPress={done} />
-            </ScrollView>
-        </SafeAreaView>
+            </SheetScreen>
     );
 }
 
@@ -164,4 +185,13 @@ const makeStyles = (colors: Colors) =>
             borderWidth: 1,
             borderColor: colors.hairline,
         },
+        pdf: {
+            height: 420,
+            borderRadius: radius.lg,
+            overflow: "hidden",
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.hairline,
+        },
+        pdfPages: { flex: 1, backgroundColor: colors.surface },
     });

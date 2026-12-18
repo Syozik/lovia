@@ -5,6 +5,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReminders } from "../../reminders";
+import { BlurTargetsProvider, TabBarBackground } from "../../tabBar";
 import { TripIdContext, useSelectedTrip } from "../../selection";
 import type { Colors } from "../../theme";
 import { fonts, useStyles, useTheme } from "../../theme";
@@ -40,6 +41,7 @@ export default function TabsLayout() {
 
     return (
         <TripIdContext.Provider value={tripId}>
+            <BlurTargetsProvider>
             <Tabs
                 key={tripId}
                 screenOptions={{
@@ -52,10 +54,11 @@ export default function TabsLayout() {
                     tabBarStyle: {
                         position: "absolute",
                         height: TAB_BAR_HEIGHT + insets.bottom,
-                        backgroundColor: colors.bg,
+                        backgroundColor: "transparent",
                         borderTopColor: colors.hairline,
                         elevation: 0,
                     },
+                    tabBarBackground: () => <TabBarBackground />,
                 }}
             >
                 <Tabs.Screen name="index" options={{ title: "Trip", tabBarIcon: icon(Luggage, colors) }} />
@@ -81,6 +84,7 @@ export default function TabsLayout() {
                 <Tabs.Screen name="docs" options={{ title: "Docs", tabBarIcon: icon(FileText, colors) }} />
                 <Tabs.Screen name="money" options={{ title: "Money", tabBarIcon: icon(Wallet, colors) }} />
             </Tabs>
+            </BlurTargetsProvider>
         </TripIdContext.Provider>
     );
 }

@@ -1,7 +1,8 @@
 import { ApiError, signOut, useSession, useTrip } from "@lovia/api";
+import { SettingsSheet } from "./components/settingsSheet";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { CalendarDays, FileText, LogOut, Luggage, Plus, Wallet } from "lucide-react";
+import { CalendarDays, FileText, Luggage, Plus, Settings, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import "./App.css";
 import { AddSheet } from "./components/addSheet";
@@ -29,6 +30,7 @@ const backFromLofit = new URLSearchParams(window.location.search).has("lofit");
 if (backFromLofit) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
 
 function TripShell({ tripId, onSignOut }: { tripId: string; onSignOut: () => void }) {
+    const [settings, setSettings] = useState(false);
     const { data: trip, error } = useTrip(tripId);
     const [tab, setTab] = useState<TabName>(backFromLofit ? "money" : "trip");
     const [adding, setAdding] = useState<AddTarget | null>(null);
@@ -54,15 +56,16 @@ function TripShell({ tripId, onSignOut }: { tripId: string; onSignOut: () => voi
                 <button
                     className="btn btn-ghost btn-icon"
                     style={{ marginLeft: "auto" }}
-                    aria-label="Sign out"
-                    onClick={onSignOut}
+                    aria-label="Settings"
+                    onClick={() => setSettings(true)}
                 >
-                    <LogOut size={16} strokeWidth={1.5} aria-hidden />
+                    <Settings size={16} strokeWidth={1.5} aria-hidden />
                 </button>
+                {settings && <SettingsSheet onClose={() => setSettings(false)} onSignOut={onSignOut} />}
             </div>
 
             {trip ? (
-                <div className="screen" key={tab}>
+                <div className={`screen screen-${tab}`} key={tab}>
                     {tab === "trip" && (
                         <TripTab trip={trip} onAdd={setAdding} onOpenPlan={() => setTab("plan")} onOpenDoc={setViewingId} />
                     )}
@@ -100,7 +103,8 @@ function TripShell({ tripId, onSignOut }: { tripId: string; onSignOut: () => voi
 }
 
 function friendToken(): string | null {
-    return /^#\/friend\/([\w-]+)$/.exec(window.location.hash)?.[1] ?? null;
+    const path = /^\/friend\/([\w-]+)\/?$/.exec(window.location.pathname)?.[1];
+    return path ?? /^#\/friend\/([\w-]+)$/.exec(window.location.hash)?.[1] ?? null;
 }
 
 function subscribeToHash(listener: () => void): () => void {

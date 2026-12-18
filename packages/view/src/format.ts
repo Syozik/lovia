@@ -40,7 +40,7 @@ export function plural(count: number, one: string, many = `${one}s`): string {
 }
 
 export function people(members: readonly Member[]): string {
-    const names = members.map((member) => (member.isOwner ? "You" : member.name));
+    const names = members.map((member) => (member.isMe ? "You" : member.name));
     if (names.length <= 1) return "Just you";
     return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
@@ -69,13 +69,13 @@ export function whenLabel(trip: { startsOn: IsoDate; endsOn: IsoDate }, today: I
 
 export function todoNote(todo: Todo, members: readonly Member[]): string {
     const owner = members.find((member) => member.id === todo.ownerId);
-    const who = owner ? (owner.isOwner ? "You" : owner.name) : todo.shared ? "Anyone" : "Just you";
+    const who = owner ? (owner.isMe ? "You" : owner.name) : todo.shared ? "Anyone" : "Just you";
     return todo.due ? `${who} · by ${longDay(todo.due)}` : who;
 }
 
 export function who(members: readonly Member[], memberId: string): string {
     const member = members.find((entry) => entry.id === memberId);
-    return member ? (member.isOwner ? "You" : member.name) : "Someone";
+    return member ? (member.isMe ? "You" : member.name) : "Someone";
 }
 
 export function fileSize(bytes: number): string {

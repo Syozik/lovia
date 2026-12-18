@@ -1,8 +1,9 @@
 import { useTrips } from "@lovia/api";
+import { SettingsSheet } from "./settingsSheet";
 import { isoDay } from "@lovia/domain";
 import type { TripSummary } from "@lovia/domain";
 import { dayRange, plural, whenLabel, yearOf } from "@lovia/view";
-import { LogOut, Plus } from "lucide-react";
+import { Plus, Settings } from "lucide-react";
 import { useState } from "react";
 import { selectTrip } from "../selection";
 import { NewTripSheet } from "./newTripSheet";
@@ -25,6 +26,7 @@ function TripCard({ trip, today }: { trip: TripSummary; today: string }) {
 }
 
 export function TripsScreen({ onSignOut }: { onSignOut: () => void }) {
+    const [settings, setSettings] = useState(false);
     const { data: trips, isPending, error } = useTrips();
     const [creating, setCreating] = useState(false);
     const today = isoDay(new Date());
@@ -41,11 +43,12 @@ export function TripsScreen({ onSignOut }: { onSignOut: () => void }) {
                 <button
                     className="btn btn-ghost btn-icon"
                     style={{ marginLeft: "auto" }}
-                    aria-label="Sign out"
-                    onClick={onSignOut}
+                    aria-label="Settings"
+                    onClick={() => setSettings(true)}
                 >
-                    <LogOut size={16} strokeWidth={1.5} aria-hidden />
+                    <Settings size={16} strokeWidth={1.5} aria-hidden />
                 </button>
+                {settings && <SettingsSheet onClose={() => setSettings(false)} onSignOut={onSignOut} />}
             </div>
 
             <div className="screen screen-plain">

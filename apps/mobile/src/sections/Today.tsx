@@ -91,7 +91,7 @@ const makeStyles = (colors: Colors) =>
             maxWidth: "100%",
             paddingHorizontal: 9,
             paddingVertical: 4,
-            borderRadius: 999,
+            borderRadius: 6,
             backgroundColor: colors.accentSoft,
         },
         chipText: { color: colors.accentInk, flexShrink: 1 },

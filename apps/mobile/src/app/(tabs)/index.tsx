@@ -1,4 +1,5 @@
 import { ApiError, useToggleTodo, useTrip } from "@lovia/api";
+import { FoldSection } from "../../components/FoldSection";
 import { clockTime, isoDay, nextUp, openTodos, todoProgress, tripPhase } from "@lovia/domain";
 import type { Todo } from "@lovia/domain";
 import { countdown, dayRange, longDay, people, plural, todoNote, yearOf } from "@lovia/view";
@@ -88,9 +89,11 @@ export default function TripScreen() {
                     <Text style={ui.kicker}>
                         {dayRange(trip.startsOn, trip.endsOn)} {yearOf(trip.endsOn)}
                     </Text>
-                    <Text style={ui.link} onPress={() => router.push("/edit-trip")}>
-                        Edit
-                    </Text>
+                    {trip.role === "owner" && (
+                        <Text style={ui.link} onPress={() => router.push("/edit-trip")}>
+                            Edit
+                        </Text>
+                    )}
                 </View>
                 <Text style={ui.title}>{trip.name}</Text>
                 <View style={ui.figureRow}>
@@ -102,30 +105,37 @@ export default function TripScreen() {
 
             {during ? (
                 <>
-                    <View style={ui.section}>
-                        <View style={ui.sectionHead}>
-                            <Text style={[ui.kicker, ui.kickerAccent]}>Today · {longDay(today)}</Text>
+                    <FoldSection
+                        id="today"
+                        label={<>Today · {longDay(today)}</>}
+                        action={
+                            <>
                             <Text style={ui.link} onPress={() => router.navigate("/plan")}>
                                 Whole plan
                             </Text>
-                        </View>
+                            </>
+                        }
+                    >
                         <TodayPanel trip={trip} today={today} now={clockTime(now)} />
-                    </View>
+                    </FoldSection>
                     {due.length > 0 && (
-                        <View style={ui.section}>
-                            <Text style={[ui.kicker, ui.kickerAccent]}>Due today or overdue</Text>
+                        <FoldSection id="due" label="Due today or overdue">
                             <View style={ui.panel}>{due.map(todoRow)}</View>
-                        </View>
+                        </FoldSection>
                     )}
                 </>
             ) : (
-                <View style={ui.section}>
-                    <View style={ui.sectionHead}>
-                        <Text style={[ui.kicker, ui.kickerAccent]}>Next up</Text>
+                <FoldSection
+                    id="next"
+                    label="Next up"
+                    action={
+                        <>
                         <Text style={ui.link} onPress={() => router.navigate("/plan")}>
                             {plural(trip.plan.length, "plan item")}
                         </Text>
-                    </View>
+                        </>
+                    }
+                >
                     {next ? (
                         <View style={[ui.panel, styles.next]}>
                             <Pressable accessibilityRole="button" onPress={() => router.navigate("/plan")}>
@@ -147,16 +157,20 @@ export default function TripScreen() {
                             />
                         </View>
                     )}
-                </View>
+                </FoldSection>
             )}
 
-            <View style={ui.section}>
-                <View style={ui.sectionHead}>
-                    <Text style={[ui.kicker, ui.kickerAccent]}>To do</Text>
+            <FoldSection
+                id="todo"
+                label="To do"
+                action={
+                    <>
                     <Text style={ui.link} onPress={() => router.push({ pathname: "/new-item", params: { kind: "todo" } })}>
                         Add a to-do
                     </Text>
-                </View>
+                    </>
+                }
+            >
                 {progress.total > 0 ? (
                     <View style={ui.panel}>
                         <Text style={ui.quiet}>
@@ -172,7 +186,7 @@ export default function TripScreen() {
                         <Text style={ui.emptyText}>No to-dos yet. Tickets to buy, things to pack, who brings what.</Text>
                     </View>
                 )}
-            </View>
+            </FoldSection>
 
             <StaySection trip={trip} />
 

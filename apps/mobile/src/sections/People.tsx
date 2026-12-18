@@ -1,11 +1,13 @@
 import { useAddMember, useMemberLink, useRemoveMember, useRenameMember } from "@lovia/api";
+import { FoldSection } from "../components/FoldSection";
 import type { Trip } from "@lovia/domain";
 import * as Clipboard from "expo-clipboard";
-import { Check, Copy, Link, X } from "lucide-react-native";
+import { Check, Copy, Link, Trash2 } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Button } from "../components/Button";
-import { makeFieldStyles } from "../components/Field";
+import { Field } from "../components/Field";
+import { Sheet, SheetActions } from "../components/Sheet";
 import { friendUrl } from "../config";
 import { friendly } from "../format";
 import { useStyles, useTheme } from "../theme";
@@ -13,9 +15,32 @@ import { makeUi } from "../ui";
 
 type Entry = { memberId: string | null; title: string; link: string | null };
 
-export function PeopleSection({ trip }: { trip: Trip }) {
+function PeopleList({ trip }: { trip: Trip }) {
     const ui = useStyles(makeUi);
-    const field = useStyles(makeFieldStyles);
+    return (
+        <FoldSection id="people" label="People">
+            <View style={ui.panel}>
+                {trip.members.map((member, index) => (
+                    <View key={member.id} style={[ui.row, index > 0 && ui.rowDivider]}>
+                        <View style={ui.rowMain}>
+                            <Text style={ui.rowTitle}>{member.isMe ? "You" : member.name}</Text>
+                        </View>
+                        <Text style={ui.rowNote}>
+                            {member.isOwner ? "Runs the trip" : member.joined ? "Joined" : "Not joined yet"}
+                        </Text>
+                    </View>
+                ))}
+            </View>
+        </FoldSection>
+    );
+}
+
+export function PeopleSection({ trip }: { trip: Trip }) {
+    return trip.role === "owner" ? <PeopleManage trip={trip} /> : <PeopleList trip={trip} />;
+}
+
+function PeopleManage({ trip }: { trip: Trip }) {
+    const ui = useStyles(makeUi);
     const { colors } = useTheme();
     const change = useMemberLink(trip.id);
     const add = useAddMember(trip.id);
@@ -61,6 +86,7 @@ export function PeopleSection({ trip }: { trip: Trip }) {
 
     function startEdit(entry: Entry) {
         if (entry.memberId === null) return;
+        add.reset();
         rename.reset();
         remove.reset();
         setEditing(entry.memberId);
@@ -84,54 +110,22 @@ export function PeopleSection({ trip }: { trip: Trip }) {
     }
 
     return (
-        <View style={ui.section}>
-            <View style={ui.sectionHead}>
-                <Text style={[ui.kicker, ui.kickerAccent]}>People</Text>
-                {!adding && (
-                    <Text style={ui.link} onPress={() => setAdding(true)}>
-                        Add a person
-                    </Text>
-                )}
-            </View>
+        <FoldSection
+            id="people"
+            label="People"
+            action={
+                <>
+                <Text style={ui.link} onPress={() => setAdding(true)}>
+                    Add a person
+                </Text>
+                </>
+            }
+        >
 
-            {(entries.length > 0 || adding) && (
+            {entries.length > 0 && (
                 <View style={ui.panel}>
                     {entries.map((entry, index) => {
                         const Icon = copied === entry.title ? Check : entry.link ? Copy : Link;
-                        if (entry.memberId !== null && editing === entry.memberId) {
-                            const memberId = entry.memberId;
-                            return (
-                                <View key={memberId} style={[styles.edit, index > 0 && ui.rowDivider]}>
-                                    <TextInput
-                                        accessibilityLabel={`Name of ${entry.title}`}
-                                        style={field.input}
-                                        placeholderTextColor={colors.subtle}
-                                        maxLength={40}
-                                        autoFocus
-                                        value={edited}
-                                        onChangeText={setEdited}
-                                        onSubmitEditing={() => saveName(memberId)}
-                                    />
-                                    <View style={ui.pair}>
-                                        <Button
-                                            style={[ui.pairItem, styles.small]}
-                                            variant="secondary"
-                                            label="Save"
-                                            disabled={!edited.trim() || rename.isPending}
-                                            onPress={() => saveName(memberId)}
-                                        />
-                                        <Button
-                                            style={[ui.pairItem, styles.small]}
-                                            variant="danger"
-                                            label="Remove"
-                                            disabled={remove.isPending}
-                                            onPress={() => remove.mutate(memberId, { onSuccess: () => setEditing(null) })}
-                                        />
-                                        <Button style={styles.small} variant="ghost" label="Cancel" onPress={() => setEditing(null)} />
-                                    </View>
-                                </View>
-                            );
-                        }
                         return (
                             <View key={entry.memberId ?? "group"} style={[ui.row, index > 0 && ui.rowDivider]}>
                                 <Pressable
@@ -163,38 +157,12 @@ export function PeopleSection({ trip }: { trip: Trip }) {
                                         hitSlop={10}
                                         onPress={() => change.mutate({ memberId: entry.memberId, on: false })}
                                     >
-                                        <X size={15} strokeWidth={1.5} color={colors.subtle} />
+                                        <Trash2 size={15} strokeWidth={1.5} color={colors.danger} />
                                     </Pressable>
                                 )}
                             </View>
                         );
                     })}
-                    {adding && (
-                        <View style={[styles.edit, entries.length > 0 && ui.rowDivider]}>
-                            <TextInput
-                                accessibilityLabel="Name of the person to add"
-                                style={field.input}
-                                placeholder="Name"
-                                placeholderTextColor={colors.subtle}
-                                maxLength={40}
-                                autoFocus
-                                autoCapitalize="words"
-                                value={name}
-                                onChangeText={setName}
-                                onSubmitEditing={addPerson}
-                            />
-                            <View style={ui.pair}>
-                                <Button
-                                    style={[ui.pairItem, styles.small]}
-                                    variant="secondary"
-                                    label="Add"
-                                    disabled={!name.trim() || add.isPending}
-                                    onPress={addPerson}
-                                />
-                                <Button style={styles.small} variant="ghost" label="Cancel" onPress={() => setAdding(false)} />
-                            </View>
-                        </View>
-                    )}
                 </View>
             )}
 
@@ -203,15 +171,63 @@ export function PeopleSection({ trip }: { trip: Trip }) {
                     {"A link opens the plan and shared documents without an account. A person's own link also shows what you shared only with them. Tap a name to rename or remove that person."}
                 </Text>
             ) : (
-                !adding && <Text style={ui.rowNote}>Just you so far.</Text>
+                <Text style={ui.rowNote}>Just you so far.</Text>
             )}
-            {error && <Text style={ui.error}>{error}</Text>}
-        </View>
+            {error && !editing && !adding && <Text style={ui.error}>{error}</Text>}
+
+            {editing && (
+                <Sheet title="Rename or remove" onClose={() => setEditing(null)}>
+                    <Field
+                        label="Name"
+                        maxLength={40}
+                        autoFocus
+                        autoCapitalize="words"
+                        value={edited}
+                        onChangeText={setEdited}
+                        onSubmitEditing={() => saveName(editing)}
+                    />
+                    {error && <Text style={ui.error}>{error}</Text>}
+                    <SheetActions>
+                        <Button
+                            variant="danger"
+                            label="Remove"
+                            disabled={remove.isPending}
+                            onPress={() => remove.mutate(editing, { onSuccess: () => setEditing(null) })}
+                        />
+                        <Button
+                            style={ui.pairItem}
+                            label={rename.isPending ? "One moment…" : "Save"}
+                            disabled={!edited.trim() || rename.isPending}
+                            onPress={() => saveName(editing)}
+                        />
+                    </SheetActions>
+                </Sheet>
+            )}
+
+            {adding && (
+                <Sheet title="Add a person" onClose={() => setAdding(false)}>
+                    <Field
+                        label="Name"
+                        placeholder="Name"
+                        maxLength={40}
+                        autoFocus
+                        autoCapitalize="words"
+                        value={name}
+                        onChangeText={setName}
+                        onSubmitEditing={addPerson}
+                    />
+                    {error && <Text style={ui.error}>{error}</Text>}
+                    <Button
+                        label={add.isPending ? "One moment…" : "Add"}
+                        disabled={!name.trim() || add.isPending}
+                        onPress={addPerson}
+                    />
+                </Sheet>
+            )}
+        </FoldSection>
     );
 }
 
 const styles = StyleSheet.create({
-    edit: { gap: 8, paddingVertical: 10 },
-    small: { minHeight: 36, paddingHorizontal: 12 },
     linkButton: { flexDirection: "row", alignItems: "center", gap: 5 },
 });

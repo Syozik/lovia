@@ -1,6 +1,7 @@
 import type { Trip, TripDocument } from "@lovia/domain";
 import { audienceNote, documentNote, isImage, plural } from "@lovia/view";
-import { ChevronRight, FileText, Image, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Image, Plus } from "lucide-react";
+import { useState } from "react";
 import { DOC_GROUPS } from "../docGroups";
 import type { AddTarget } from "../navigation";
 
@@ -10,7 +11,30 @@ type Props = {
     onOpen: (document: TripDocument) => void;
 };
 
+const FOLDED_KEY = "lovia-docs-folded";
+
+function storedFolds(): string[] {
+    try {
+        const stored: unknown = JSON.parse(localStorage.getItem(FOLDED_KEY) ?? "[]");
+        return Array.isArray(stored) ? stored.filter((entry) => typeof entry === "string") : [];
+    } catch {
+        return [];
+    }
+}
+
 export function DocsTab({ trip, onAdd, onOpen }: Props) {
+    const [folded, setFolded] = useState(storedFolds);
+
+    function fold(kind: string) {
+        const next = folded.includes(kind) ? folded.filter((entry) => entry !== kind) : [...folded, kind];
+        setFolded(next);
+        try {
+            localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
+        } catch {
+            return;
+        }
+    }
+
     const groups = DOC_GROUPS.map((group) => ({
         ...group,
         documents: trip.documents.filter((document) => document.kind === group.kind),
@@ -31,11 +55,17 @@ export function DocsTab({ trip, onAdd, onOpen }: Props) {
                 </div>
             )}
 
-            {groups.map((group) => (
+            {groups.map((group) => {
+                const open = !folded.includes(group.kind);
+                return (
                 <section className="section" key={group.kind}>
-                    <div className="section-head">
-                        <span className="kicker kicker-accent">{group.label}</span>
-                    </div>
+                    <button className="section-head fold" aria-expanded={open} onClick={() => fold(group.kind)}>
+                        <span className="kicker kicker-accent">
+                            {group.label} · {group.documents.length}
+                        </span>
+                        <ChevronDown className={`fold-chevron${open ? "" : " folded"}`} size={16} strokeWidth={1.5} aria-hidden />
+                    </button>
+                    {open && (
                     <ul className="panel rows-panel">
                         {group.documents.map((document) => {
                             const Icon = isImage(document) ? Image : FileText;
@@ -58,8 +88,10 @@ export function DocsTab({ trip, onAdd, onOpen }: Props) {
                             );
                         })}
                     </ul>
+                    )}
                 </section>
-            ))}
+                );
+            })}
 
             <button className="btn btn-primary btn-block" onClick={() => onAdd({ kind: "doc" })}>
                 <Plus size={16} strokeWidth={1.5} aria-hidden />

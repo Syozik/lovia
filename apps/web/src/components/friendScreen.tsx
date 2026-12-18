@@ -7,6 +7,7 @@ import { useState } from "react";
 import { DocPreview } from "./docPreview";
 import { FriendMoney } from "./friendMoney";
 import { IdeaList } from "./ideaList";
+import { JoinTrip } from "./joinTrip";
 import { StayCard } from "./stayCard";
 import { Sheet } from "./sheet";
 
@@ -80,6 +81,8 @@ export function FriendScreen({ token }: { token: string }) {
                         {others.length > 0 ? `. Also going: ${list(others)}.` : "."}
                     </span>
                 </header>
+
+                <JoinTrip token={token} trip={trip} />
 
                 {trip.ideas.length > 0 && (
                     <section className="section">

@@ -3,8 +3,7 @@ import type { Trip } from "@lovia/domain";
 import { longDay } from "@lovia/view";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {Pressable, Text, View } from "react-native";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { pickDay } from "../components/pickers";
@@ -12,6 +11,7 @@ import { amountText, friendly, parseAmount } from "../format";
 import { useSelectedTrip } from "../selection";
 import { useStyles } from "../theme";
 import { makeUi } from "../ui";
+import { SheetScreen } from "../components/Sheet";
 
 function TripForm({ trip, onDone }: { trip: Trip; onDone: () => void }) {
     const ui = useStyles(makeUi);
@@ -66,18 +66,13 @@ function TripForm({ trip, onDone }: { trip: Trip; onDone: () => void }) {
 }
 
 export default function EditTripScreen() {
-    const ui = useStyles(makeUi);
     const router = useRouter();
     const { data: trip } = useTrip(useSelectedTrip() ?? null);
     const done = () => router.back();
 
     return (
-        <SafeAreaView style={ui.fill}>
-            <ScrollView contentContainerStyle={[ui.content, ui.form]} keyboardShouldPersistTaps="handled">
-                <Text style={ui.screenTitle}>Trip details</Text>
+        <SheetScreen title="Trip details">
                 {trip && <TripForm trip={trip} onDone={done} />}
-                <Button variant="ghost" label="Cancel" onPress={done} />
-            </ScrollView>
-        </SafeAreaView>
+            </SheetScreen>
     );
 }

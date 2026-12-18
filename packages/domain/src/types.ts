@@ -6,6 +6,8 @@ export type Member = {
     id: string;
     name: string;
     isOwner: boolean;
+    isMe: boolean;
+    joined: boolean;
     link: string | null;
 };
 
@@ -68,7 +70,9 @@ export type SharedDocument = {
     addedOn: IsoDate;
 };
 
-export type TripDocument = SharedDocument & { sharedWith: Audience };
+export type TripDocument = SharedDocument & { sharedWith: Audience; mine: boolean };
+
+export type TripRole = "owner" | "member";
 
 export type FriendTrip = {
     name: string;
@@ -78,6 +82,9 @@ export type FriendTrip = {
     youId: string | null;
     owner: string;
     people: string[];
+    tripId: string;
+    joinable: { id: string; name: string }[];
+    claimed: boolean;
     members: { id: string; name: string; isOwner: boolean }[];
     plan: PlanItem[];
     documents: SharedDocument[];
@@ -117,6 +124,7 @@ export type TripSummary = {
     endsOn: IsoDate;
     budget: Cents | null;
     archived: boolean;
+    role: TripRole;
     memberNames: string[];
     planCount: number;
     todoCount: number;
@@ -130,6 +138,7 @@ export type Trip = {
     endsOn: IsoDate;
     budget: Cents | null;
     archived: boolean;
+    role: TripRole;
     link: string | null;
     lofit: TripSync | null;
     stay: Stay | null;

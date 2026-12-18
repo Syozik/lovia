@@ -1,4 +1,5 @@
 import { useAddIdea, useCloseIdea, useDeleteIdea, useVote } from "@lovia/api";
+import { FoldKicker } from "./foldKicker";
 import type { Trip } from "@lovia/domain";
 import { X } from "lucide-react";
 import { useState } from "react";
@@ -31,7 +32,6 @@ function IdeaSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
                         className="input"
                         placeholder="Day trip to Sintra?"
                         maxLength={80}
-                        autoFocus
                         value={title}
                         onChange={(event) => setTitle(event.target.value)}
                     />
@@ -72,13 +72,13 @@ export function IdeasSection({ trip }: { trip: Trip }) {
     const close = useCloseIdea(trip.id);
     const remove = useDeleteIdea(trip.id);
     const [asking, setAsking] = useState(false);
-    const owner = trip.members.find((member) => member.isOwner);
+    const owner = trip.members.find((member) => member.isMe);
     const error = vote.error ?? close.error ?? remove.error;
 
     return (
         <section className="section">
             <div className="section-head">
-                <span className="kicker kicker-accent">Ideas</span>
+                <FoldKicker id="ideas">Ideas</FoldKicker>
                 <button className="btn btn-ghost link" onClick={() => setAsking(true)}>
                     Ask the group
                 </button>

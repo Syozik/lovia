@@ -125,6 +125,17 @@ export async function fetchFriendTrip(token: string): Promise<FriendTrip> {
     return fromJson(await response.json());
 }
 
+export async function joinTrip(token: string, as: { memberId?: string; name?: string }): Promise<string> {
+    const response = await api().join[":token"].$post({ param: { token }, json: as });
+    if (!response.ok) throw await apiError(response);
+    return (await response.json()).tripId;
+}
+
+export async function leaveTrip(tripId: string): Promise<void> {
+    const response = await api().trips[":id"].leave.$post({ param: { id: tripId } });
+    if (!response.ok) throw await apiError(response);
+}
+
 export async function setTripLink(tripId: string, on: boolean): Promise<Trip> {
     const link = api().trips[":id"].link;
     const response = on ? await link.$post({ param: { id: tripId } }) : await link.$delete({ param: { id: tripId } });

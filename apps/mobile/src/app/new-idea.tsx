@@ -1,14 +1,14 @@
 import { useAddIdea } from "@lovia/api";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {Text } from "react-native";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { friendly } from "../format";
 import { useSelectedTrip } from "../selection";
 import { useStyles } from "../theme";
 import { makeUi } from "../ui";
+import { SheetScreen } from "../components/Sheet";
 
 function IdeaForm({ tripId, onDone }: { tripId: string; onDone: () => void }) {
     const ui = useStyles(makeUi);
@@ -28,7 +28,6 @@ function IdeaForm({ tripId, onDone }: { tripId: string; onDone: () => void }) {
                 label="What are you deciding"
                 placeholder="Day trip to Sintra?"
                 maxLength={80}
-                autoFocus
                 value={title}
                 onChangeText={setTitle}
             />
@@ -53,18 +52,13 @@ function IdeaForm({ tripId, onDone }: { tripId: string; onDone: () => void }) {
 }
 
 export default function NewIdeaScreen() {
-    const ui = useStyles(makeUi);
     const router = useRouter();
     const tripId = useSelectedTrip();
     const done = () => router.back();
 
     return (
-        <SafeAreaView style={ui.fill}>
-            <ScrollView contentContainerStyle={[ui.content, ui.form]} keyboardShouldPersistTaps="handled">
-                <Text style={ui.screenTitle}>Ask the group</Text>
+        <SheetScreen title="Ask the group">
                 {tripId && <IdeaForm tripId={tripId} onDone={done} />}
-                <Button variant="ghost" label="Cancel" onPress={done} />
-            </ScrollView>
-        </SafeAreaView>
+            </SheetScreen>
     );
 }

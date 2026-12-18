@@ -81,7 +81,6 @@ function PlanForm({ trip, day: preset, existing, onClose }: FormProps & { day: s
                 <input
                     className="input"
                     placeholder="Dinner at Taberna da Rua"
-                    autoFocus={!existing}
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                 />
@@ -172,7 +171,6 @@ function TodoForm({ trip, existing, onClose }: FormProps & { existing: Todo | un
                 <input
                     className="input"
                     placeholder="Buy Pena Palace tickets"
-                    autoFocus={!existing}
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                 />
@@ -185,7 +183,7 @@ function TodoForm({ trip, existing, onClose }: FormProps & { existing: Todo | un
                         <option value="">Anyone</option>
                         {trip.members.map((member) => (
                             <option key={member.id} value={member.id}>
-                                {member.isOwner ? "You" : member.name}
+                                {member.isMe ? "You" : member.name}
                             </option>
                         ))}
                     </select>
@@ -243,7 +241,7 @@ function DocForm({ trip, onClose }: FormProps) {
             for (const [index, item] of (found?.plan ?? []).entries()) {
                 if (kept(`plan-${index}`)) await addPlan.mutateAsync({ ...item, fixed: true, documentId: id });
             }
-            const owner = trip.members.find((member) => member.isOwner);
+            const owner = trip.members.find((member) => member.isMe);
             if (found?.expense && owner && kept("expense")) {
                 await addExpense.mutateAsync({
                     ...found.expense,
@@ -377,7 +375,7 @@ function ExpenseForm({ trip, existing, onClose }: FormProps & { existing: Expens
     const update = useUpdateExpense(trip.id);
     const remove = useDeleteExpense(trip.id);
     const add = existing ? update : create;
-    const owner = trip.members.find((member) => member.isOwner) ?? trip.members[0];
+    const owner = trip.members.find((member) => member.isMe) ?? trip.members[0];
     const [name, setName] = useState(existing?.name ?? "");
     const [amount, setAmount] = useState(existing ? (existing.amount / 100).toFixed(2) : "");
     const [day, setDay] = useState(existing?.day ?? isoDay(new Date()));
@@ -408,7 +406,6 @@ function ExpenseForm({ trip, existing, onClose }: FormProps & { existing: Expens
                 <input
                     className="input"
                     placeholder="Groceries for the flat"
-                    autoFocus={!existing}
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                 />
@@ -439,7 +436,7 @@ function ExpenseForm({ trip, existing, onClose }: FormProps & { existing: Expens
                         <select className="input" value={paidBy} onChange={(event) => setPaidBy(event.target.value)}>
                             {trip.members.map((member) => (
                                 <option key={member.id} value={member.id}>
-                                    {member.isOwner ? "You" : member.name}
+                                    {member.isMe ? "You" : member.name}
                                 </option>
                             ))}
                         </select>
@@ -456,7 +453,7 @@ function ExpenseForm({ trip, existing, onClose }: FormProps & { existing: Expens
                                     className={`chip${sharedBy.includes(member.id) ? " active" : ""}`}
                                     onClick={() => toggle(member.id)}
                                 >
-                                    {member.isOwner ? "You" : member.name}
+                                    {member.isMe ? "You" : member.name}
                                 </button>
                             ))}
                         </div>

@@ -33,7 +33,7 @@ export default function MoneyScreen() {
     if (!trip) return <Screen tripName="…" tabs>{null}</Screen>;
 
     const spent = totalSpent(trip.expenses);
-    const owner = trip.members.find((member) => member.isOwner);
+    const owner = trip.members.find((member) => member.isMe);
     const group = trip.members.length > 1;
     const transfers = settleUp(balances(trip.members, trip.expenses));
     const left = trip.budget === null ? null : trip.budget - spent;
@@ -51,7 +51,8 @@ export default function MoneyScreen() {
     }
 
     function expenseRow(expense: Expense, index: number) {
-        const editable = expense.kind === "expense";
+        const mine = trip?.role === "owner" || expense.addedBy === owner?.id;
+        const editable = expense.kind === "expense" && mine;
         return (
             <Pressable
                 key={expense.id}
@@ -65,7 +66,7 @@ export default function MoneyScreen() {
                     <Text style={ui.rowNote}>{expenseNote(expense, trip?.members ?? [])}</Text>
                 </View>
                 <Text style={styles.amount}>€ {money(expense.amount)}</Text>
-                {!editable && (
+                {expense.kind === "payment" && mine && (
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Remove ${expense.name}`}
@@ -157,7 +158,7 @@ export default function MoneyScreen() {
 
             <Button label="Add an expense" onPress={() => router.push({ pathname: "/new-item", params: { kind: "expense" } })} />
 
-            <LofitCard trip={trip} />
+            {trip.role === "owner" && <LofitCard trip={trip} />}
         </Screen>
     );
 }

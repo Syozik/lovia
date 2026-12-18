@@ -1,7 +1,43 @@
-import { useMemo } from "react";
-import { useColorScheme } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useMemo, useSyncExternalStore } from "react";
+import { Appearance, useColorScheme } from "react-native";
 
 export type Scheme = "light" | "dark";
+
+export type ThemePreference = "system" | Scheme;
+
+const THEME_KEY = "lovia-theme";
+
+let preference: ThemePreference = "system";
+const listeners = new Set<() => void>();
+
+function applyPreference(next: ThemePreference): void {
+    preference = next;
+    Appearance.setColorScheme(next === "system" ? "unspecified" : next);
+    listeners.forEach((listener) => listener());
+}
+
+void AsyncStorage.getItem(THEME_KEY)
+    .catch(() => null)
+    .then((stored) => {
+        if (stored === "light" || stored === "dark") applyPreference(stored);
+    });
+
+export async function setThemePreference(next: ThemePreference): Promise<void> {
+    applyPreference(next);
+    if (next === "system") await AsyncStorage.removeItem(THEME_KEY);
+    else await AsyncStorage.setItem(THEME_KEY, next);
+}
+
+export function useThemePreference(): ThemePreference {
+    return useSyncExternalStore(
+        (listener) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        },
+        () => preference,
+    );
+}
 
 export const lightColors = {
     bg: "#f6f7fc",
@@ -22,6 +58,7 @@ export const lightColors = {
     onAccent: "#ffffff",
     accentWash: "rgba(9, 107, 98, 0.14)",
     dangerEdge: "rgba(209, 69, 59, 0.35)",
+    scrim: "rgba(20, 22, 30, 0.38)",
 };
 
 export type Colors = typeof lightColors;
@@ -45,6 +82,7 @@ export const darkColors: Colors = {
     onAccent: "#06302c",
     accentWash: "rgba(63, 181, 166, 0.16)",
     dangerEdge: "rgba(229, 103, 93, 0.45)",
+    scrim: "rgba(0, 0, 0, 0.55)",
 };
 
 export const palettes: Record<Scheme, Colors> = { light: lightColors, dark: darkColors };

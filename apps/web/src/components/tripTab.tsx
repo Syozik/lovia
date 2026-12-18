@@ -1,4 +1,5 @@
 import { useDeleteTodo, useToggleTodo } from "@lovia/api";
+import { FoldKicker } from "./foldKicker";
 import { clockTime, isoDay, nextUp, openTodos, todoProgress } from "@lovia/domain";
 import type { Todo, Trip } from "@lovia/domain";
 import { useState } from "react";
@@ -65,9 +66,11 @@ export function TripTab({ trip, onAdd, onOpenPlan, onOpenDoc }: Props) {
                 </span>
                 <div className="hero-line">
                     <h2 className="hero-title">{trip.name}</h2>
-                    <button className="icon-quiet" aria-label="Edit trip details" onClick={() => setEditing(true)}>
-                        <Pencil size={15} strokeWidth={1.5} aria-hidden />
-                    </button>
+                    {trip.role === "owner" && (
+                        <button className="icon-quiet" aria-label="Edit trip details" onClick={() => setEditing(true)}>
+                            <Pencil size={15} strokeWidth={1.5} aria-hidden />
+                        </button>
+                    )}
                 </div>
                 <div className="hero-count">
                     <span className="hero-figure">{count.figure}</span>
@@ -76,10 +79,11 @@ export function TripTab({ trip, onAdd, onOpenPlan, onOpenDoc }: Props) {
                 <span className="hero-people">{people(trip.members)}</span>
             </header>
 
+            <div className="trip-main">
             {during ? (
                 <section className="section">
                     <div className="section-head">
-                        <span className="kicker kicker-accent">Today · {longDay(today)}</span>
+                        <FoldKicker id="today">Today · {longDay(today)}</FoldKicker>
                         <button className="btn btn-ghost link" onClick={onOpenPlan}>
                             Whole plan
                         </button>
@@ -96,7 +100,7 @@ export function TripTab({ trip, onAdd, onOpenPlan, onOpenDoc }: Props) {
             ) : (
                 <section className="section">
                     <div className="section-head">
-                        <span className="kicker kicker-accent">Next up</span>
+                        <FoldKicker id="next">Next up</FoldKicker>
                         <button className="btn btn-ghost link" onClick={onOpenPlan}>
                             {plural(trip.plan.length, "plan item")}
                         </button>
@@ -123,7 +127,7 @@ export function TripTab({ trip, onAdd, onOpenPlan, onOpenDoc }: Props) {
 
             <section className="section">
                 <div className="section-head">
-                    <span className="kicker kicker-accent">To do</span>
+                    <FoldKicker id="todo">To do</FoldKicker>
                     <button className="btn btn-ghost link" onClick={() => onAdd({ kind: "todo" })}>
                         Add a to-do
                     </button>
@@ -153,6 +157,9 @@ export function TripTab({ trip, onAdd, onOpenPlan, onOpenDoc }: Props) {
                 )}
             </section>
 
+            </div>
+
+            <div className="trip-side">
             <StaySection trip={trip} />
 
             <IdeasSection trip={trip} />
@@ -160,6 +167,7 @@ export function TripTab({ trip, onAdd, onOpenPlan, onOpenDoc }: Props) {
             <PeopleSection trip={trip} />
 
             <TripActions trip={trip} />
+            </div>
 
             {editing && <TripEditSheet trip={trip} onClose={() => setEditing(false)} />}
         </>

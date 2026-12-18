@@ -1,4 +1,5 @@
 import type { Stay, Trip } from "@lovia/domain";
+import { FoldSection } from "../components/FoldSection";
 import { useRouter } from "expo-router";
 import { MapPin } from "lucide-react-native";
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
@@ -26,16 +27,23 @@ export function StaySection({ trip }: { trip: Trip }) {
     const { colors } = useTheme();
     const router = useRouter();
     const stay = trip.stay;
+    const canEdit = trip.role === "owner";
     const facts = stay ? FACTS.filter((fact) => stay[fact.key]) : [];
 
     return (
-        <View style={ui.section}>
-            <View style={ui.sectionHead}>
-                <Text style={[ui.kicker, ui.kickerAccent]}>Stay</Text>
-                <Text style={ui.link} onPress={() => router.push("/stay")}>
-                    {stay ? "Edit" : "Add details"}
-                </Text>
-            </View>
+        <FoldSection
+            id="stay"
+            label="Stay"
+            action={
+                <>
+                {canEdit && (
+                    <Text style={ui.link} onPress={() => router.push("/stay")}>
+                        {stay ? "Edit" : "Add details"}
+                    </Text>
+                )}
+                </>
+            }
+        >
             {stay ? (
                 <View style={[ui.panel, styles.card]}>
                     {stay.place !== "" && <Text style={ui.panelTitle}>{stay.place}</Text>}
@@ -69,7 +77,7 @@ export function StaySection({ trip }: { trip: Trip }) {
                     <Text style={ui.emptyText}>Address, check-in time, wifi and door code, in one place for everyone.</Text>
                 </View>
             )}
-        </View>
+        </FoldSection>
     );
 }
 

@@ -13,6 +13,7 @@
     "@tanstack/react-query": "^5.105.0",
     "better-auth": "1.7.7",
     "expo": "~58.0.21",
+    "expo-blur": "~58.0.7",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.7",
@@ -33,7 +34,9 @@
     "lucide-react-native": "^1.52.0",
     "react": "19.3.0",
     "react-native": "0.88.0",
+    "react-native-blob-util": "^1.2.0",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-pdf": "^7.0.5",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.10.1",
     "react-native-screens": "~4.30.0",
@@ -52,7 +55,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "ota": "EXPO_PUBLIC_API_URL=https://lovia.syozik.dev npx eas-cli@latest update --channel preview --platform android",
-    "apk": "mkdir -p $HOME/.cache/lovia-eas && EAS_LOCAL_BUILD_WORKINGDIR=$HOME/.cache/lovia-eas npx eas-cli@latest build --profile preview --platform android --local --output build/lovia.apk"
+    "apk": "mkdir -p $HOME/.cache/lovia-eas && ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk} EAS_LOCAL_BUILD_WORKINGDIR=$HOME/.cache/lovia-eas npx eas-cli@latest build --profile preview --platform android --local --output build/lovia.apk"
   },
   "private": true,
   "version": "1.0.0"

@@ -14,6 +14,22 @@ export const server = new Hono()
     .use((c, next) => (/\/(documents|bookings\/read)$/.test(c.req.path) ? next() : jsonLimit(c, next)))
     .use(secureHeaders())
     .use(rateLimit)
+    .get("/.well-known/assetlinks.json", (c) =>
+        c.json(
+            env.androidFingerprints.length === 0
+                ? []
+                : [
+                      {
+                          relation: ["delegate_permission/common.handle_all_urls"],
+                          target: {
+                              namespace: "android_app",
+                              package_name: env.androidPackage,
+                              sha256_cert_fingerprints: env.androidFingerprints,
+                          },
+                      },
+                  ],
+        ),
+    )
     .route("/", app);
 
 if (env.webRoot) {

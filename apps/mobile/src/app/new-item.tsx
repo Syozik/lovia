@@ -1,9 +1,7 @@
 import { useTrip } from "@lovia/api";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Button } from "../components/Button";
+import {Text, View } from "react-native";
 import { Choice } from "../components/Choice";
 import { DocForm } from "../forms/DocForm";
 import { ExpenseForm } from "../forms/ExpenseForm";
@@ -12,6 +10,7 @@ import { TodoForm } from "../forms/TodoForm";
 import { useSelectedTrip } from "../selection";
 import { useStyles } from "../theme";
 import { makeUi } from "../ui";
+import { SheetScreen } from "../components/Sheet";
 
 type Kind = "plan" | "todo" | "doc" | "expense";
 
@@ -42,9 +41,7 @@ export default function NewItemScreen() {
     const lost = editing && trip !== undefined && !plan && !todo && !expense;
 
     return (
-        <SafeAreaView style={ui.fill}>
-            <ScrollView contentContainerStyle={[ui.content, ui.form]} keyboardShouldPersistTaps="handled">
-                <Text style={ui.screenTitle}>{editing ? "Edit" : trip ? `Add to ${trip.name}` : "Add to the trip"}</Text>
+        <SheetScreen title={editing ? (plan ?? todo ?? expense)?.name ?? "Edit" : trip ? `Add to ${trip.name}` : "Add to the trip"}>
 
                 {!editing && (
                     <View style={ui.chipsWrap} accessibilityRole="radiogroup">
@@ -69,9 +66,6 @@ export default function NewItemScreen() {
                 {trip && !lost && kind === "expense" && (
                     <ExpenseForm key={expense?.id ?? "new"} trip={trip} existing={expense} onDone={done} />
                 )}
-
-                <Button variant="ghost" label="Cancel" onPress={done} />
-            </ScrollView>
-        </SafeAreaView>
+            </SheetScreen>
     );
 }

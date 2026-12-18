@@ -19,6 +19,8 @@ import { makeUi } from "../ui";
 
 const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
 
+const SHEET = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
+
 function Routes() {
     const { colors } = useTheme();
     const ui = useStyles(makeUi);
@@ -39,13 +41,14 @@ function Routes() {
             <Stack.Protected guard={open}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="trips" />
-                <Stack.Screen name="new-trip" options={{ presentation: "modal" }} />
-                <Stack.Screen name="new-item" options={{ presentation: "modal" }} />
-                <Stack.Screen name="document" options={{ presentation: "modal" }} />
-                <Stack.Screen name="edit-trip" options={{ presentation: "modal" }} />
-                <Stack.Screen name="stay" options={{ presentation: "modal" }} />
-                <Stack.Screen name="new-idea" options={{ presentation: "modal" }} />
+                <Stack.Screen name="new-trip" options={SHEET} />
+                <Stack.Screen name="new-item" options={SHEET} />
+                <Stack.Screen name="document" options={SHEET} />
+                <Stack.Screen name="edit-trip" options={SHEET} />
+                <Stack.Screen name="stay" options={SHEET} />
+                <Stack.Screen name="new-idea" options={SHEET} />
             </Stack.Protected>
+            <Stack.Screen name="friend/[token]" />
             <Stack.Protected guard={!open}>
                 <Stack.Screen name="sign-in" />
             </Stack.Protected>

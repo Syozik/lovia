@@ -19,7 +19,7 @@ export function ExpenseForm({ trip, existing, onDone }: Props) {
     const add = useAddExpense(trip.id);
     const update = useUpdateExpense(trip.id);
     const remove = useDeleteExpense(trip.id);
-    const owner = trip.members.find((member) => member.isOwner);
+    const owner = trip.members.find((member) => member.isMe);
     const group = trip.members.length > 1;
     const today = isoDay(new Date());
     const [name, setName] = useState(existing?.name ?? "");
@@ -45,7 +45,7 @@ export function ExpenseForm({ trip, existing, onDone }: Props) {
 
     return (
         <>
-            <Field label="What for" placeholder="Groceries for the flat" value={name} onChangeText={setName} autoFocus={!existing} />
+            <Field label="What for" placeholder="Groceries for the flat" value={name} onChangeText={setName} />
 
             <View style={ui.pair}>
                 <View style={ui.pairItem}>
@@ -74,7 +74,7 @@ export function ExpenseForm({ trip, existing, onDone }: Props) {
                             {trip.members.map((member) => (
                                 <Choice
                                     key={member.id}
-                                    label={member.isOwner ? "You" : member.name}
+                                    label={member.isMe ? "You" : member.name}
                                     active={paidBy === member.id}
                                     onPress={() => setPaidBy(member.id)}
                                 />
@@ -88,7 +88,7 @@ export function ExpenseForm({ trip, existing, onDone }: Props) {
                                 <Choice
                                     key={member.id}
                                     multi
-                                    label={member.isOwner ? "You" : member.name}
+                                    label={member.isMe ? "You" : member.name}
                                     active={sharedBy.includes(member.id)}
                                     onPress={() => toggle(member.id)}
                                 />

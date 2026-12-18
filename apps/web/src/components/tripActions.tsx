@@ -1,11 +1,59 @@
-import { useArchiveTrip, useDeleteTrip } from "@lovia/api";
+import { useArchiveTrip, useDeleteTrip, useLeaveTrip } from "@lovia/api";
+import { FoldKicker } from "./foldKicker";
 import type { Trip } from "@lovia/domain";
-import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, LogOut, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { friendly } from "../navigation";
 import { selectTrip } from "../selection";
 
+function LeaveTrip({ trip }: { trip: Trip }) {
+    const leave = useLeaveTrip();
+    const [confirming, setConfirming] = useState(false);
+    const owner = trip.members.find((member) => member.isOwner)?.name ?? "the owner";
+
+    return (
+        <section className="section">
+            <div className="section-head">
+                <FoldKicker id="actions">This trip</FoldKicker>
+            </div>
+            {confirming ? (
+                <div className="panel form above-tabs" ref={(node) => node?.scrollIntoView({ block: "nearest" })}>
+                    <span className="row-note">
+                        Leaving takes {trip.name} off your trips. What you added stays on the trip, and you can join again
+                        with a link from {owner}.
+                    </span>
+                    <div className="actions">
+                        <button className="btn btn-secondary" onClick={() => setConfirming(false)}>
+                            Stay
+                        </button>
+                        <button
+                            className="btn btn-danger"
+                            disabled={leave.isPending}
+                            onClick={() => leave.mutate(trip.id, { onSuccess: () => selectTrip(null) })}
+                        >
+                            {leave.isPending ? "Leaving…" : "Leave"}
+                        </button>
+                    </div>
+                </div>
+            ) : (
+                <div className="actions">
+                    <button className="btn btn-secondary" onClick={() => setConfirming(true)}>
+                        <LogOut size={16} strokeWidth={1.5} aria-hidden />
+                        Leave this trip
+                    </button>
+                </div>
+            )}
+            <span className="row-note">{owner} runs this trip: dates, people and links are theirs to change.</span>
+            {leave.error && <span className="form-error">{friendly(leave.error)}</span>}
+        </section>
+    );
+}
+
 export function TripActions({ trip }: { trip: Trip }) {
+    return trip.role === "owner" ? <OwnerActions trip={trip} /> : <LeaveTrip trip={trip} />;
+}
+
+function OwnerActions({ trip }: { trip: Trip }) {
     const archive = useArchiveTrip(trip.id);
     const remove = useDeleteTrip();
     const [confirming, setConfirming] = useState(false);
@@ -14,7 +62,7 @@ export function TripActions({ trip }: { trip: Trip }) {
     return (
         <section className="section">
             <div className="section-head">
-                <span className="kicker kicker-accent">This trip</span>
+                <FoldKicker id="actions">This trip</FoldKicker>
             </div>
             {confirming ? (
                 <div className="panel form above-tabs" ref={(node) => node?.scrollIntoView({ block: "nearest" })}>

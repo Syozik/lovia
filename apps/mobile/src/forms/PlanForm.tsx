@@ -42,7 +42,7 @@ export function PlanForm({ trip, existing, preset, onDone }: Props) {
 
     return (
         <>
-            <Field label="What" placeholder="Dinner at Taberna da Rua" value={name} onChangeText={setName} autoFocus={!existing} />
+            <Field label="What" placeholder="Dinner at Taberna da Rua" value={name} onChangeText={setName} />
 
             <View style={ui.fieldGroup}>
                 <Text style={ui.label}>Day</Text>

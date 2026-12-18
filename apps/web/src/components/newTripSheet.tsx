@@ -54,7 +54,6 @@ export function NewTripSheet({ onClose }: { onClose: () => void }) {
                     <input
                         className="input"
                         placeholder="Lisbon"
-                        autoFocus
                         value={name}
                         onChange={(event) => setName(event.target.value)}
                     />
