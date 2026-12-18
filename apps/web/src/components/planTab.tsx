@@ -1,4 +1,5 @@
 import { useDeletePlanItem } from "@lovia/api";
+import { SlotMark } from "./slotMark";
 import { isoDay, planByDay } from "@lovia/domain";
 import type { Trip } from "@lovia/domain";
 import { longDay, shortDay } from "@lovia/view";
@@ -50,16 +51,11 @@ export function PlanTab({ trip, onAdd, onOpenDoc }: Props) {
                     {items.map((item) => (
                         <li className="slot" key={item.id}>
                             <span className="slot-time">{item.time ?? "any time"}</span>
-                            <span
-                                className={`slot-dot${item.fixed ? " fixed" : ""}`}
-                                title={item.fixed ? "Booked" : "Can move"}
-                            />
+                            <SlotMark fixed={item.fixed} />
                             <div className="row-main">
                                 <button className="row-open" onClick={() => onAdd({ kind: "plan", plan: item })}>
                                     <span className="row-title">{item.name}</span>
-                                    <span className="row-note">
-                                        {[item.fixed ? "Booked" : "Can move", item.note].filter(Boolean).join(" · ")}
-                                    </span>
+                                    {item.note && <span className="row-note">{item.note}</span>}
                                 </button>
                                 {item.documentId && docName(item.documentId) && (
                                     <button className="doc-chip" onClick={() => onOpenDoc(item.documentId ?? "")}>

@@ -1,12 +1,12 @@
 import { useAddIdea } from "@lovia/api";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import {Text } from "react-native";
+import { Switch, Text, View } from "react-native";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { friendly } from "../format";
 import { useSelectedTrip } from "../selection";
-import { useStyles } from "../theme";
+import { useStyles, useTheme } from "../theme";
 import { makeUi } from "../ui";
 import { SheetScreen } from "../components/Sheet";
 
@@ -16,11 +16,13 @@ function IdeaForm({ tripId, onDone }: { tripId: string; onDone: () => void }) {
     const [title, setTitle] = useState("");
     const [note, setNote] = useState("");
     const [options, setOptions] = useState("");
+    const [multi, setMulti] = useState(false);
+    const { colors } = useTheme();
     const choices = options
         .split("\n")
         .map((line) => line.trim())
         .filter(Boolean);
-    const blocked = add.isPending || !title.trim() || choices.length === 1 || choices.length > 6;
+    const blocked = add.isPending || !title.trim() || choices.length === 1 || choices.length > 8;
 
     return (
         <>
@@ -39,13 +41,22 @@ function IdeaForm({ tripId, onDone }: { tripId: string; onDone: () => void }) {
                 value={options}
                 onChangeText={setOptions}
             />
+            <View style={ui.switchLine}>
+                <Text style={ui.rowTitle}>People can pick more than one</Text>
+                <Switch
+                    value={multi}
+                    onValueChange={setMulti}
+                    trackColor={{ true: colors.accent, false: colors.chip }}
+                    thumbColor={colors.surface}
+                />
+            </View>
             {choices.length === 1 && <Text style={ui.error}>Add a second option, or leave it empty for Yes / No.</Text>}
-            {choices.length > 6 && <Text style={ui.error}>Six options at most.</Text>}
+            {choices.length > 8 && <Text style={ui.error}>Eight options at most.</Text>}
             {add.error && <Text style={ui.error}>{friendly(add.error)}</Text>}
             <Button
                 label={add.isPending ? "One moment…" : "Ask"}
                 disabled={blocked}
-                onPress={() => add.mutate({ title: title.trim(), note: note.trim(), options: choices }, { onSuccess: onDone })}
+                onPress={() => add.mutate({ title: title.trim(), note: note.trim(), options: choices, multi }, { onSuccess: onDone })}
             />
         </>
     );

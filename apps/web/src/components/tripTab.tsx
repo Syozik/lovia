@@ -100,7 +100,7 @@ export function TripTab({ trip, onAdd, onOpenPlan, onOpenDoc }: Props) {
             ) : (
                 <section className="section">
                     <div className="section-head">
-                        <FoldKicker id="next">Next up</FoldKicker>
+                        <FoldKicker id="next" empty={!next}>Next up</FoldKicker>
                         <button className="btn btn-ghost link" onClick={onOpenPlan}>
                             {plural(trip.plan.length, "plan item")}
                         </button>
@@ -127,7 +127,7 @@ export function TripTab({ trip, onAdd, onOpenPlan, onOpenDoc }: Props) {
 
             <section className="section">
                 <div className="section-head">
-                    <FoldKicker id="todo">To do</FoldKicker>
+                    <FoldKicker id="todo" empty={trip.todos.length === 0}>To do</FoldKicker>
                     <button className="btn btn-ghost link" onClick={() => onAdd({ kind: "todo" })}>
                         Add a to-do
                     </button>
@@ -162,7 +162,7 @@ export function TripTab({ trip, onAdd, onOpenPlan, onOpenDoc }: Props) {
             <div className="trip-side">
             <StaySection trip={trip} />
 
-            <IdeasSection trip={trip} />
+            <IdeasSection trip={trip} onAdd={onAdd} />
 
             <PeopleSection trip={trip} />
 

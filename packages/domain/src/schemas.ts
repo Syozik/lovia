@@ -88,12 +88,17 @@ export const tripPatchSchema = z
         path: ["endsOn"],
     });
 
+export const MAX_IDEA_OPTIONS = 8;
+
 export const newIdeaSchema = z.object({
     id: z.uuid().optional(),
     title: name,
     note: z.string().trim().max(200).default(""),
-    options: z.array(z.string().trim().min(1).max(60)).max(6).default([]),
+    options: z.array(z.string().trim().min(1).max(60)).max(MAX_IDEA_OPTIONS).default([]),
+    multi: z.boolean().default(false),
 });
+
+export const newOptionSchema = z.object({ label: z.string().trim().min(1, "Type an option.").max(60) });
 
 export const bookingFileSchema = z.object({ file: z.file() });
 
@@ -103,7 +108,7 @@ export const joinSchema = z
 
 export const ideaPatchSchema = z.object({ closed: z.boolean() });
 
-export const voteSchema = z.object({ optionId: z.uuid().nullable() });
+export const voteSchema = z.object({ optionId: z.uuid().nullable(), on: z.boolean().optional() });
 
 export const friendExpenseSchema = z.object({
     name,

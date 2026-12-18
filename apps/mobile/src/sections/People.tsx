@@ -113,6 +113,7 @@ function PeopleManage({ trip }: { trip: Trip }) {
     return (
         <FoldSection
             id="people"
+            empty={friends.length === 0}
             label="People"
             action={
                 <>

@@ -1,4 +1,5 @@
-import { ApiError, friendDocumentUrl, useFriendTrip, useFriendVote, useSession } from "@lovia/api";
+import { ApiError, friendDocumentUrl, useFriendOption, useFriendTrip, useFriendVote, useSession } from "@lovia/api";
+import { SlotMark } from "./slotMark";
 import { planByDay } from "@lovia/domain";
 import type { SharedDocument } from "@lovia/domain";
 import { dayRange, documentNote, isImage, list, longDay, yearOf } from "@lovia/view";
@@ -39,6 +40,7 @@ function FriendDocSheet({ token, document, onClose }: { token: string; document:
 export function FriendScreen({ token }: { token: string }) {
     const { data: trip, error, isPending } = useFriendTrip(token);
     const vote = useFriendVote(token);
+    const option = useFriendOption(token);
     const [viewingId, setViewingId] = useState<string | null>(null);
     const [signingIn, setSigningIn] = useState(false);
     const { data: session } = useSession();
@@ -102,7 +104,12 @@ export function FriendScreen({ token }: { token: string }) {
                             people={trip.members}
                             me={trip.youId}
                             busy={false}
-                            onVote={trip.youId ? (ideaId, optionId) => vote.mutate({ ideaId, optionId }) : undefined}
+                            onVote={
+                                trip.youId
+                                    ? (ideaId, optionId, on) => vote.mutate({ ideaId, optionId, ...(on === undefined ? {} : { on }) })
+                                    : undefined
+                            }
+                            onAddOption={trip.youId ? (ideaId, label) => option.mutate({ ideaId, label }) : undefined}
                         />
                     </section>
                 )}
@@ -161,12 +168,10 @@ export function FriendScreen({ token }: { token: string }) {
                                 {entry.items.map((item) => (
                                     <li className="slot" key={item.id}>
                                         <span className="slot-time">{item.time ?? "any time"}</span>
-                                        <span className={`slot-dot${item.fixed ? " fixed" : ""}`} />
+                                        <SlotMark fixed={item.fixed} />
                                         <div className="row-main">
                                             <div className="row-title">{item.name}</div>
-                                            <div className="row-note">
-                                                {[item.fixed ? "Booked" : "Can move", item.note].filter(Boolean).join(" · ")}
-                                            </div>
+                                            {item.note && <div className="row-note">{item.note}</div>}
                                             {item.documentId && (
                                                 <button className="doc-chip" onClick={() => setViewingId(item.documentId)}>
                                                     <FileText size={13} strokeWidth={1.5} aria-hidden />

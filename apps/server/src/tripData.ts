@@ -1,4 +1,5 @@
 import type { NewExpense, Trip } from "@lovia/domain";
+import { MAX_IDEA_OPTIONS } from "@lovia/domain/schemas";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { db } from "./db/client";
@@ -131,7 +132,7 @@ export async function writeExpense(
     });
 }
 
-export async function castVote(tripId: string, ideaId: string, memberId: string, optionId: string | null): Promise<void> {
+async function openIdea(tripId: string, ideaId: string) {
     const [idea] = await db
         .select()
         .from(ideas)
@@ -139,9 +140,21 @@ export async function castVote(tripId: string, ideaId: string, memberId: string,
         .limit(1);
     if (!idea) throw new HTTPException(404, { message: "Idea not found" });
     if (idea.closed) throw new HTTPException(409, { message: "Voting on this is closed" });
+    return idea;
+}
+
+export async function castVote(
+    tripId: string,
+    ideaId: string,
+    memberId: string,
+    optionId: string | null,
+    on?: boolean,
+): Promise<void> {
+    const idea = await openIdea(tripId, ideaId);
+    const mine = and(eq(ideaVotes.ideaId, ideaId), eq(ideaVotes.memberId, memberId));
 
     if (optionId === null) {
-        await db.delete(ideaVotes).where(and(eq(ideaVotes.ideaId, ideaId), eq(ideaVotes.memberId, memberId)));
+        await db.delete(ideaVotes).where(mine);
         return;
     }
     const [option] = await db
@@ -151,8 +164,29 @@ export async function castVote(tripId: string, ideaId: string, memberId: string,
         .limit(1);
     if (!option) throw new HTTPException(400, { message: "That is not one of the options" });
 
-    await db
-        .insert(ideaVotes)
-        .values({ ideaId, memberId, optionId })
-        .onConflictDoUpdate({ target: [ideaVotes.ideaId, ideaVotes.memberId], set: { optionId } });
+    await db.transaction(async (tx) => {
+        if (!idea.multi) {
+            await tx.delete(ideaVotes).where(mine);
+            await tx.insert(ideaVotes).values({ ideaId, memberId, optionId });
+            return;
+        }
+        const picked = and(mine, eq(ideaVotes.optionId, optionId));
+        const [existing] = await tx.select({ optionId: ideaVotes.optionId }).from(ideaVotes).where(picked).limit(1);
+        const want = on ?? !existing;
+        if (want && !existing) await tx.insert(ideaVotes).values({ ideaId, memberId, optionId });
+        if (!want && existing) await tx.delete(ideaVotes).where(picked);
+    });
+}
+
+export async function addOption(tripId: string, ideaId: string, label: string): Promise<void> {
+    await openIdea(tripId, ideaId);
+    const existing = await db.select().from(ideaOptions).where(eq(ideaOptions.ideaId, ideaId));
+    if (existing.some((option) => option.label.toLowerCase() === label.toLowerCase())) {
+        throw new HTTPException(400, { message: "That option is already there" });
+    }
+    if (existing.length >= MAX_IDEA_OPTIONS) {
+        throw new HTTPException(400, { message: `${MAX_IDEA_OPTIONS} options at most` });
+    }
+    const position = Math.max(-1, ...existing.map((option) => option.position)) + 1;
+    await db.insert(ideaOptions).values({ ideaId, label, position });
 }

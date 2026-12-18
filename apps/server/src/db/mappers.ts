@@ -85,6 +85,7 @@ export function toIdeas(parts: Pick<TripParts, "ideas" | "ideaOptions" | "ideaVo
         title: idea.title,
         note: idea.note,
         closed: idea.closed,
+        multi: idea.multi,
         options: parts.ideaOptions
             .filter((option) => option.ideaId === idea.id)
             .sort((a, b) => a.position - b.position)

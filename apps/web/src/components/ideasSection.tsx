@@ -1,4 +1,5 @@
-import { useAddIdea, useCloseIdea, useDeleteIdea, useVote } from "@lovia/api";
+import { useAddIdea, useAddOption, useCloseIdea, useDeleteIdea, useVote } from "@lovia/api";
+import type { AddTarget } from "../navigation";
 import { FoldKicker } from "./foldKicker";
 import type { Trip } from "@lovia/domain";
 import { X } from "lucide-react";
@@ -12,8 +13,9 @@ function IdeaSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
     const [title, setTitle] = useState("");
     const [note, setNote] = useState("");
     const [options, setOptions] = useState("");
+    const [multi, setMulti] = useState(false);
     const choices = options.split("\n").map((line) => line.trim()).filter(Boolean);
-    const blocked = add.isPending || !title.trim() || choices.length === 1 || choices.length > 6;
+    const blocked = add.isPending || !title.trim() || choices.length === 1 || choices.length > 8;
 
     return (
         <Sheet label="Ask the group" onClose={onClose}>
@@ -23,7 +25,7 @@ function IdeaSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (blocked) return;
-                    add.mutate({ title: title.trim(), note: note.trim(), options: choices }, { onSuccess: onClose });
+                    add.mutate({ title: title.trim(), note: note.trim(), options: choices, multi }, { onSuccess: onClose });
                 }}
             >
                 <label className="field">
@@ -56,8 +58,12 @@ function IdeaSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
                         onChange={(event) => setOptions(event.target.value)}
                     />
                 </label>
+                <label className="check-line">
+                    <input type="checkbox" checked={multi} onChange={(event) => setMulti(event.target.checked)} />
+                    People can pick more than one
+                </label>
                 {choices.length === 1 && <span className="form-error">Add a second option, or leave it empty for Yes / No.</span>}
-                {choices.length > 6 && <span className="form-error">Six options at most.</span>}
+                {choices.length > 8 && <span className="form-error">Eight options at most.</span>}
                 {add.error && <span className="form-error">{friendly(add.error)}</span>}
                 <button className="btn btn-primary btn-block" type="submit" disabled={blocked}>
                     {add.isPending ? "One moment…" : "Ask"}
@@ -67,18 +73,19 @@ function IdeaSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
     );
 }
 
-export function IdeasSection({ trip }: { trip: Trip }) {
+export function IdeasSection({ trip, onAdd }: { trip: Trip; onAdd: (target: AddTarget) => void }) {
     const vote = useVote(trip.id);
     const close = useCloseIdea(trip.id);
     const remove = useDeleteIdea(trip.id);
+    const option = useAddOption(trip.id);
     const [asking, setAsking] = useState(false);
     const owner = trip.members.find((member) => member.isMe);
-    const error = vote.error ?? close.error ?? remove.error;
+    const error = vote.error ?? close.error ?? remove.error ?? option.error;
 
     return (
         <section className="section">
             <div className="section-head">
-                <FoldKicker id="ideas">Ideas</FoldKicker>
+                <FoldKicker id="ideas" empty={trip.ideas.length === 0}>Ideas</FoldKicker>
                 <button className="btn btn-ghost link" onClick={() => setAsking(true)}>
                     Ask the group
                 </button>
@@ -93,8 +100,11 @@ export function IdeasSection({ trip }: { trip: Trip }) {
                     people={trip.members}
                     me={owner?.id ?? null}
                     busy={false}
-                    onVote={(ideaId, optionId) => vote.mutate({ ideaId, optionId })}
-                    actions={(idea) => (
+                    onVote={(ideaId, optionId, on) => vote.mutate({ ideaId, optionId, ...(on === undefined ? {} : { on }) })}
+                    onAddOption={(ideaId, label) => option.mutate({ ideaId, label })}
+                    onPlan={(_idea, winner) => onAdd({ kind: "plan", name: winner.label })}
+                    actions={(idea) =>
+                        trip.role === "owner" && (
                         <>
                             <button
                                 className="btn btn-ghost btn-sm"
@@ -112,7 +122,8 @@ export function IdeasSection({ trip }: { trip: Trip }) {
                                 <X size={15} strokeWidth={1.5} aria-hidden />
                             </button>
                         </>
-                    )}
+                        )
+                    }
                 />
             )}
             {error && <span className="form-error">{friendly(error)}</span>}

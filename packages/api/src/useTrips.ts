@@ -21,7 +21,9 @@ import {
     addDocument,
     addExpense,
     addFriendExpense,
+    addFriendOption,
     addIdea,
+    addIdeaOption,
     addMember,
     addPlanItem,
     addTodo,
@@ -61,18 +63,23 @@ import type { DocumentUpload } from "./trips";
 const TRIPS = ["trips"] as const;
 const tripKey = (id: string) => ["trip", id] as const;
 
-function withVote(ideas: Idea[], ideaId: string, memberId: string, optionId: string | null): Idea[] {
-    return ideas.map((idea) =>
-        idea.id !== ideaId
-            ? idea
-            : {
-                  ...idea,
-                  options: idea.options.map((option) => {
-                      const others = option.votes.filter((voter) => voter !== memberId);
-                      return { ...option, votes: option.id === optionId ? [...others, memberId] : others };
-                  }),
-              },
-    );
+export type VoteChange = { ideaId: string; optionId: string | null; on?: boolean };
+
+function withVote(ideas: Idea[], memberId: string, { ideaId, optionId, on }: VoteChange): Idea[] {
+    return ideas.map((idea) => {
+        if (idea.id !== ideaId) return idea;
+        return {
+            ...idea,
+            options: idea.options.map((option) => {
+                const others = option.votes.filter((voter) => voter !== memberId);
+                const had = others.length !== option.votes.length;
+                if (optionId === null) return { ...option, votes: others };
+                if (option.id !== optionId) return idea.multi ? option : { ...option, votes: others };
+                const want = idea.multi ? (on ?? !had) : true;
+                return { ...option, votes: want ? [...others, memberId] : others };
+            }),
+        };
+    });
 }
 
 const ids = new WeakMap<object, string>();
@@ -479,6 +486,22 @@ export function useAddIdea(tripId: string) {
     });
 }
 
+export function useAddOption(tripId: string) {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: ({ ideaId, label }: { ideaId: string; label: string }) => addIdeaOption(tripId, ideaId, label),
+        onSuccess: (trip) => store(client, trip),
+    });
+}
+
+export function useFriendOption(token: string) {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: ({ ideaId, label }: { ideaId: string; label: string }) => addFriendOption(token, ideaId, label),
+        onSuccess: friendStore(client, token),
+    });
+}
+
 export function useCloseIdea(tripId: string) {
     const client = useQueryClient();
     return useMutation({
@@ -505,14 +528,13 @@ export function useVote(tripId: string) {
     const client = useQueryClient();
     return useMutation({
         mutationKey: ["vote", tripId],
-        mutationFn: ({ ideaId, optionId }: { ideaId: string; optionId: string | null }) =>
-            voteIdea(tripId, ideaId, optionId),
-        onMutate: async ({ ideaId, optionId }) => {
+        mutationFn: ({ ideaId, optionId, on }: VoteChange) => voteIdea(tripId, ideaId, optionId, on),
+        onMutate: async (change) => {
             await client.cancelQueries({ queryKey: tripKey(tripId) });
             const before = client.getQueryData<Trip>(tripKey(tripId));
             const me = before?.members.find((member) => member.isMe)?.id;
             if (before && me) {
-                client.setQueryData<Trip>(tripKey(tripId), { ...before, ideas: withVote(before.ideas, ideaId, me, optionId) });
+                client.setQueryData<Trip>(tripKey(tripId), { ...before, ideas: withVote(before.ideas, me, change) });
             }
             return { before };
         },
@@ -553,15 +575,14 @@ export function useFriendVote(token: string) {
     const client = useQueryClient();
     return useMutation({
         mutationKey: ["friend-vote", token],
-        mutationFn: ({ ideaId, optionId }: { ideaId: string; optionId: string | null }) =>
-            voteAsFriend(token, ideaId, optionId),
-        onMutate: async ({ ideaId, optionId }) => {
+        mutationFn: ({ ideaId, optionId, on }: VoteChange) => voteAsFriend(token, ideaId, optionId, on),
+        onMutate: async (change) => {
             await client.cancelQueries({ queryKey: ["friend", token] });
             const before = client.getQueryData<FriendTrip>(["friend", token]);
             if (before?.youId) {
                 client.setQueryData<FriendTrip>(["friend", token], {
                     ...before,
-                    ideas: withVote(before.ideas, ideaId, before.youId, optionId),
+                    ideas: withVote(before.ideas, before.youId, change),
                 });
             }
             return { before };

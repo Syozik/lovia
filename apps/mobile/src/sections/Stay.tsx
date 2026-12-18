@@ -33,6 +33,7 @@ export function StaySection({ trip }: { trip: Trip }) {
     return (
         <FoldSection
             id="stay"
+            empty={!stay}
             label="Stay"
             action={
                 <>

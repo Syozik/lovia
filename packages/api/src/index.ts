@@ -59,6 +59,8 @@ export {
     useFriendExpense,
     useFriendTrip,
     useJoinTrip,
+    useAddOption,
+    useFriendOption,
     useLeaveTrip,
     useWarmTrips,
     useUnlinkMember,

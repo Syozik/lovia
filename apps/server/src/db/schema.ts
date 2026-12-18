@@ -240,6 +240,7 @@ export const ideas = pgTable(
         title: text("title").notNull(),
         note: text("note").notNull().default(""),
         closed: boolean("closed").notNull().default(false),
+        multi: boolean("multi").notNull().default(false),
         createdAt: instant("created_at").notNull().defaultNow(),
     },
     (table) => [index("ideas_trip_idx").on(table.tripId)],
@@ -271,5 +272,5 @@ export const ideaVotes = pgTable(
             .notNull()
             .references(() => ideaOptions.id, { onDelete: "cascade" }),
     },
-    (table) => [primaryKey({ columns: [table.ideaId, table.memberId] })],
+    (table) => [primaryKey({ columns: [table.ideaId, table.memberId, table.optionId] })],
 );

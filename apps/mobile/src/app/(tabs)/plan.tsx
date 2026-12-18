@@ -1,4 +1,5 @@
 import { useTrip } from "@lovia/api";
+import { SlotMark } from "../../components/SlotMark";
 import { isoDay, planByDay } from "@lovia/domain";
 import { longDay, shortDay } from "@lovia/view";
 import { useRouter } from "expo-router";
@@ -56,7 +57,7 @@ export default function PlanScreen() {
                     {items.map((item, index) => (
                         <View key={item.id} style={[ui.row, styles.slot, index > 0 && ui.rowDivider]}>
                             <Text style={ui.slotTime}>{item.time ?? "any time"}</Text>
-                            <View style={[ui.dot, styles.dot, item.fixed && ui.dotFixed]} />
+                            <SlotMark fixed={item.fixed} />
                             <View style={[ui.rowMain, styles.main]}>
                                 <Pressable
                                     accessibilityRole="button"
@@ -64,9 +65,7 @@ export default function PlanScreen() {
                                     onPress={() => router.push({ pathname: "/new-item", params: { kind: "plan", id: item.id } })}
                                 >
                                     <Text style={ui.rowTitle}>{item.name}</Text>
-                                    <Text style={ui.rowNote}>
-                                        {[item.fixed ? "Booked" : "Can move", item.note].filter(Boolean).join(" · ")}
-                                    </Text>
+                                    {item.note ? <Text style={ui.rowNote}>{item.note}</Text> : null}
                                 </Pressable>
                                 <DocChip trip={trip} item={item} />
                             </View>

@@ -78,7 +78,7 @@ function PeopleManage({ trip }: { trip: Trip }) {
     return (
         <section className="section">
             <div className="section-head">
-                <FoldKicker id="people">People</FoldKicker>
+                <FoldKicker id="people" empty={friends.length === 0}>People</FoldKicker>
                 {!adding && (
                     <button className="btn btn-ghost link" onClick={() => setAdding(true)}>
                         Add a person

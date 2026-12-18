@@ -127,6 +127,7 @@ export default function TripScreen() {
             ) : (
                 <FoldSection
                     id="next"
+                    empty={!next}
                     label="Next up"
                     action={
                         <>
@@ -162,6 +163,7 @@ export default function TripScreen() {
 
             <FoldSection
                 id="todo"
+                empty={trip.todos.length === 0}
                 label="To do"
                 action={
                     <>

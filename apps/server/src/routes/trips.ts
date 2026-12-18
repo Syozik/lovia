@@ -17,7 +17,7 @@ import {
     newIdeaSchema,
     todoPatchSchema,
     tripPatchSchema,
-    voteSchema,
+    newOptionSchema, voteSchema,
 } from "@lovia/domain/schemas";
 import { and, asc, eq, gt, inArray, lt, ne, or } from "drizzle-orm";
 import { Hono } from "hono";
@@ -43,7 +43,7 @@ import { documentFile } from "../documentFile";
 import { invalidBody } from "../http";
 import { linkOf, release } from "../lofit";
 import { files, sniffMime } from "../storage";
-import { castVote, loadTrip, synced, writeExpense } from "../tripData";
+import { addOption, castVote, loadTrip, synced, writeExpense } from "../tripData";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -618,14 +618,14 @@ export const tripsRoute = new Hono<AuthEnv>()
         }),
         async (c) => {
             const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
-            const { id, title, note } = c.req.valid("json");
+            const { id, title, note, multi } = c.req.valid("json");
             const labels = [...new Set(c.req.valid("json").options)];
             const options = labels.length >= 2 ? labels : ["Yes", "No"];
 
             await db.transaction(async (tx) => {
                 const [created] = await tx
                     .insert(ideas)
-                    .values({ ...(id ? { id } : {}), tripId: row.id, title, note })
+                    .values({ ...(id ? { id } : {}), tripId: row.id, title, note, multi })
                     .onConflictDoNothing()
                     .returning({ id: ideas.id });
                 if (!created) return;
@@ -668,8 +668,22 @@ export const tripsRoute = new Hono<AuthEnv>()
             const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
             const ideaId = c.req.param("ideaId");
             if (!UUID.test(ideaId)) throw notFound("Idea");
-            await castVote(row.id, ideaId, me.id, c.req.valid("json").optionId);
+            const { optionId, on } = c.req.valid("json");
+            await castVote(row.id, ideaId, me.id, optionId, on);
             return c.json(await loadTrip(row, me.id));
+        },
+    )
+    .post(
+        "/:id/ideas/:ideaId/options",
+        zValidator("json", newOptionSchema, (result, c) => {
+            if (!result.success) return invalidBody(c, result.error.issues);
+        }),
+        async (c) => {
+            const { row, me } = await memberTrip(c.var.userId, c.req.param("id"));
+            const ideaId = c.req.param("ideaId");
+            if (!UUID.test(ideaId)) throw notFound("Idea");
+            await addOption(row.id, ideaId, c.req.valid("json").label);
+            return c.json(await loadTrip(row, me.id), 201);
         },
     )
     .post("/:id/leave", async (c) => {

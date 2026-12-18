@@ -28,7 +28,7 @@ function kindOf(value: string | undefined): Kind {
 export default function NewItemScreen() {
     const ui = useStyles(makeUi);
     const router = useRouter();
-    const params = useLocalSearchParams<{ kind?: string; day?: string; id?: string }>();
+    const params = useLocalSearchParams<{ kind?: string; day?: string; id?: string; name?: string }>();
     const tripId = useSelectedTrip();
     const { data: trip } = useTrip(tripId ?? null);
     const [kind, setKind] = useState<Kind>(kindOf(params.kind));
@@ -59,7 +59,7 @@ export default function NewItemScreen() {
                 {lost && <Text style={ui.emptyText}>This is no longer on the trip.</Text>}
 
                 {trip && !lost && kind === "plan" && (
-                    <PlanForm key={plan?.id ?? "new"} trip={trip} existing={plan} preset={params.day} onDone={done} />
+                    <PlanForm key={plan?.id ?? "new"} trip={trip} existing={plan} preset={params.day} suggested={params.name} onDone={done} />
                 )}
                 {trip && !lost && kind === "todo" && <TodoForm key={todo?.id ?? "new"} trip={trip} existing={todo} onDone={done} />}
                 {trip && !lost && kind === "doc" && <DocForm trip={trip} onDone={done} />}

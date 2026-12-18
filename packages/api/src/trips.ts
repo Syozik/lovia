@@ -214,8 +214,17 @@ export async function deleteIdea(tripId: string, ideaId: string): Promise<Trip> 
     return fromJson(await response.json());
 }
 
-export async function voteIdea(tripId: string, ideaId: string, optionId: string | null): Promise<Trip> {
-    const response = await api().trips[":id"].ideas[":ideaId"].vote.$post({ param: { id: tripId, ideaId }, json: { optionId } });
+export async function addIdeaOption(tripId: string, ideaId: string, label: string): Promise<Trip> {
+    const response = await api().trips[":id"].ideas[":ideaId"].options.$post({ param: { id: tripId, ideaId }, json: { label } });
+    if (!response.ok) throw await apiError(response);
+    return fromJson(await response.json());
+}
+
+export async function voteIdea(tripId: string, ideaId: string, optionId: string | null, on?: boolean): Promise<Trip> {
+    const response = await api().trips[":id"].ideas[":ideaId"].vote.$post({
+        param: { id: tripId, ideaId },
+        json: { optionId, ...(on === undefined ? {} : { on }) },
+    });
     if (!response.ok) throw await apiError(response);
     return fromJson(await response.json());
 }
@@ -238,8 +247,17 @@ export async function removeFriendExpense(token: string, expenseId: string): Pro
     return fromJson(await response.json());
 }
 
-export async function voteAsFriend(token: string, ideaId: string, optionId: string | null): Promise<FriendTrip> {
-    const response = await api().shared[":token"].ideas[":ideaId"].vote.$post({ param: { token, ideaId }, json: { optionId } });
+export async function addFriendOption(token: string, ideaId: string, label: string): Promise<FriendTrip> {
+    const response = await api().shared[":token"].ideas[":ideaId"].options.$post({ param: { token, ideaId }, json: { label } });
+    if (!response.ok) throw await apiError(response);
+    return fromJson(await response.json());
+}
+
+export async function voteAsFriend(token: string, ideaId: string, optionId: string | null, on?: boolean): Promise<FriendTrip> {
+    const response = await api().shared[":token"].ideas[":ideaId"].vote.$post({
+        param: { token, ideaId },
+        json: { optionId, ...(on === undefined ? {} : { on }) },
+    });
     if (!response.ok) throw await apiError(response);
     return fromJson(await response.json());
 }

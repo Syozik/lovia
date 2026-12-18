@@ -1,4 +1,5 @@
 import type { ClockTime, IsoDate, PlanItem, Trip } from "@lovia/domain";
+import { SlotMark } from "./slotMark";
 import { FileText } from "lucide-react";
 
 type Props = {
@@ -36,14 +37,15 @@ export function TodayPanel({ trip, today, now, onOpenItem, onOpenDoc, onAdd }: P
                 return (
                     <li className={`slot${past ? " slot-past" : ""}${item === next ? " slot-next" : ""}`} key={item.id}>
                         <span className="slot-time">{item.time ?? "any time"}</span>
-                        <span className={`slot-dot${item.fixed ? " fixed" : ""}`} />
+                        <SlotMark fixed={item.fixed} />
                         <div className="row-main">
                             <button className="row-open" onClick={() => onOpenItem(item)}>
                                 <span className="row-title">{item.name}</span>
-                                <span className="row-note">
-                                    {[item === next ? "Up next" : "", item.note].filter(Boolean).join(" · ") ||
-                                        (item.fixed ? "Booked" : "Can move")}
-                                </span>
+                                {(item === next || item.note) && (
+                                    <span className="row-note">
+                                        {[item === next ? "Up next" : "", item.note].filter(Boolean).join(" · ")}
+                                    </span>
+                                )}
                             </button>
                             {item.documentId && document && (
                                 <button className="doc-chip" onClick={() => onOpenDoc(item.documentId ?? "")}>

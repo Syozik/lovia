@@ -1,4 +1,5 @@
 import type { PlanItem, Trip } from "@lovia/domain";
+import { SlotMark } from "../components/SlotMark";
 import { useRouter } from "expo-router";
 import { FileText } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -56,17 +57,18 @@ export function TodayPanel({ trip, today, now }: Props) {
                 return (
                     <View key={item.id} style={[ui.row, styles.slot, index > 0 && ui.rowDivider, past && styles.past]}>
                         <Text style={ui.slotTime}>{item.time ?? "any time"}</Text>
-                        <View style={[ui.dot, styles.dot, item.fixed && ui.dotFixed]} />
+                        <SlotMark fixed={item.fixed} />
                         <View style={[ui.rowMain, styles.main]}>
                             <Pressable
                                 accessibilityRole="button"
                                 onPress={() => router.push({ pathname: "/new-item", params: { kind: "plan", id: item.id } })}
                             >
                                 <Text style={ui.rowTitle}>{item.name}</Text>
-                                <Text style={item === next ? ui.accentNote : ui.rowNote}>
-                                    {[item === next ? "Up next" : "", item.note].filter(Boolean).join(" · ") ||
-                                        (item.fixed ? "Booked" : "Can move")}
-                                </Text>
+                                {item === next || item.note ? (
+                                    <Text style={item === next ? ui.accentNote : ui.rowNote}>
+                                        {[item === next ? "Up next" : "", item.note].filter(Boolean).join(" · ")}
+                                    </Text>
+                                ) : null}
                             </Pressable>
                             <DocChip trip={trip} item={item} />
                         </View>

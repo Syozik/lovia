@@ -45,6 +45,7 @@ export type Idea = {
     title: string;
     note: string;
     closed: boolean;
+    multi: boolean;
     options: IdeaOption[];
 };
 

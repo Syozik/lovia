@@ -1,6 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import type { Cents, FriendTrip } from "@lovia/domain";
-import { friendExpenseSchema, voteSchema } from "@lovia/domain/schemas";
+import { friendExpenseSchema, newOptionSchema, voteSchema } from "@lovia/domain/schemas";
 import { and, asc, eq, exists, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -9,7 +9,7 @@ import { toExpenses, toIdeas, toPlanItem, toSharedDocument } from "../db/mappers
 import { documentShares, documents, expenses, trips, tripMembers } from "../db/schema";
 import { documentFile } from "../documentFile";
 import { invalidBody } from "../http";
-import { castVote, loadParts, synced, writeExpense } from "../tripData";
+import { addOption, castVote, loadParts, synced, writeExpense } from "../tripData";
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -145,8 +145,22 @@ export const sharedRoute = new Hono()
             const who = await personal(c.req.param("token"));
             const ideaId = c.req.param("ideaId");
             if (!UUID.test(ideaId)) throw new HTTPException(404, { message: "Idea not found" });
-            await castVote(who.tripId, ideaId, who.memberId, c.req.valid("json").optionId);
+            const { optionId, on } = c.req.valid("json");
+            await castVote(who.tripId, ideaId, who.memberId, optionId, on);
             return c.json<FriendTrip>(await view(who));
+        },
+    )
+    .post(
+        "/:token/ideas/:ideaId/options",
+        zValidator("json", newOptionSchema, (result, c) => {
+            if (!result.success) return invalidBody(c, result.error.issues);
+        }),
+        async (c) => {
+            const who = await personal(c.req.param("token"));
+            const ideaId = c.req.param("ideaId");
+            if (!UUID.test(ideaId)) throw new HTTPException(404, { message: "Idea not found" });
+            await addOption(who.tripId, ideaId, c.req.valid("json").label);
+            return c.json<FriendTrip>(await view(who), 201);
         },
     )
     .get("/:token/documents/:documentId/file", async (c) => {

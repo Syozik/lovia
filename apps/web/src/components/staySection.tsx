@@ -71,7 +71,7 @@ export function StaySection({ trip }: { trip: Trip }) {
     return (
         <section className="section">
             <div className="section-head">
-                <FoldKicker id="stay">Stay</FoldKicker>
+                <FoldKicker id="stay" empty={!trip.stay}>Stay</FoldKicker>
                 {trip.role === "owner" && (
                     <button className="btn btn-ghost link" onClick={() => setEditing(true)}>
                         {trip.stay ? "Edit" : "Add details"}

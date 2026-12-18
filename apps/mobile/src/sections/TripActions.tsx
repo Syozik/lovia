@@ -18,7 +18,7 @@ function LeaveTrip({ trip }: { trip: Trip }) {
     const owner = trip.members.find((member) => member.isOwner)?.name ?? "the owner";
 
     return (
-        <FoldSection id="actions" label="This trip">
+        <FoldSection id="actions" label="Settings" collapsed>
             {confirming ? (
                 <View style={[ui.panel, ui.form]}>
                     <Text style={ui.rowNote}>
@@ -57,7 +57,7 @@ function OwnerActions({ trip }: { trip: Trip }) {
     const error = friendly(archive.error) ?? friendly(remove.error);
 
     return (
-        <FoldSection id="actions" label="This trip">
+        <FoldSection id="actions" label="Settings" collapsed>
             {confirming ? (
                 <View style={[ui.panel, ui.form]}>
                     <Text style={ui.rowNote}>

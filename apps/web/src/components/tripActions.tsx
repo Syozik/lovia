@@ -14,7 +14,9 @@ function LeaveTrip({ trip }: { trip: Trip }) {
     return (
         <section className="section">
             <div className="section-head">
-                <FoldKicker id="actions">This trip</FoldKicker>
+                <FoldKicker id="actions" collapsed>
+                    Settings
+                </FoldKicker>
             </div>
             {confirming ? (
                 <div className="panel form above-tabs" ref={(node) => node?.scrollIntoView({ block: "nearest" })}>
@@ -62,7 +64,9 @@ function OwnerActions({ trip }: { trip: Trip }) {
     return (
         <section className="section">
             <div className="section-head">
-                <FoldKicker id="actions">This trip</FoldKicker>
+                <FoldKicker id="actions" collapsed>
+                    Settings
+                </FoldKicker>
             </div>
             {confirming ? (
                 <div className="panel form above-tabs" ref={(node) => node?.scrollIntoView({ block: "nearest" })}>

@@ -12,9 +12,15 @@ import { friendly } from "../format";
 import { useStyles, useTheme } from "../theme";
 import { makeUi } from "../ui";
 
-type Props = { trip: Trip; existing?: PlanItem | undefined; preset?: string | undefined; onDone: () => void };
+type Props = {
+    trip: Trip;
+    existing?: PlanItem | undefined;
+    preset?: string | undefined;
+    suggested?: string | undefined;
+    onDone: () => void;
+};
 
-export function PlanForm({ trip, existing, preset, onDone }: Props) {
+export function PlanForm({ trip, existing, preset, suggested, onDone }: Props) {
     const ui = useStyles(makeUi);
     const { colors } = useTheme();
     const add = useAddPlanItem(trip.id);
@@ -22,7 +28,7 @@ export function PlanForm({ trip, existing, preset, onDone }: Props) {
     const remove = useDeletePlanItem(trip.id);
     const days = eachDay(trip.startsOn, trip.endsOn);
     const today = isoDay(new Date());
-    const [name, setName] = useState(existing?.name ?? "");
+    const [name, setName] = useState(existing?.name ?? suggested ?? "");
     const [day, setDay] = useState(
         existing?.day ?? (preset && days.includes(preset) ? preset : days.includes(today) ? today : trip.startsOn),
     );

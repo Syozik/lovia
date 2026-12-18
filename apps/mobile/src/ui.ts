@@ -97,5 +97,5 @@ export const makeUi = (colors: Colors) =>
         checkOn: { borderColor: colors.accent, backgroundColor: colors.accent },
         slotTime: { width: 54, fontFamily: fonts.regular, fontSize: 12.5, color: colors.quiet, fontVariant: ["tabular-nums"] },
         dot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: colors.accent },
-        dotFixed: { backgroundColor: colors.accent },
+        slotMark: { width: 14, alignItems: "center" },
     });

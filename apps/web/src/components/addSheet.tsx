@@ -49,14 +49,20 @@ function Submit({ busy, blocked, label, onDelete }: { busy: boolean; blocked: bo
     );
 }
 
-function PlanForm({ trip, day: preset, existing, onClose }: FormProps & { day: string | undefined; existing: PlanItem | undefined }) {
+function PlanForm({
+    trip,
+    day: preset,
+    name: suggested,
+    existing,
+    onClose,
+}: FormProps & { day: string | undefined; name: string | undefined; existing: PlanItem | undefined }) {
     const create = useAddPlanItem(trip.id);
     const update = useUpdatePlanItem(trip.id);
     const remove = useDeletePlanItem(trip.id);
     const add = existing ? update : create;
     const days = eachDay(trip.startsOn, trip.endsOn);
     const today = isoDay(new Date());
-    const [name, setName] = useState(existing?.name ?? "");
+    const [name, setName] = useState(existing?.name ?? suggested ?? "");
     const [day, setDay] = useState(existing?.day ?? preset ?? (days.includes(today) ? today : trip.startsOn));
     const [time, setTime] = useState(existing?.time ?? "");
     const [note, setNote] = useState(existing?.note ?? "");
@@ -500,7 +506,7 @@ export function AddSheet({ trip, target, onClose }: Props) {
                     ))}
                 </div>
             )}
-            {kind === "plan" && <PlanForm trip={trip} day={target.day} existing={target.plan} onClose={onClose} />}
+            {kind === "plan" && <PlanForm trip={trip} day={target.day} name={target.name} existing={target.plan} onClose={onClose} />}
             {kind === "todo" && <TodoForm trip={trip} existing={target.todo} onClose={onClose} />}
             {kind === "doc" && <DocForm trip={trip} onClose={onClose} />}
             {kind === "expense" && <ExpenseForm trip={trip} existing={target.expense} onClose={onClose} />}

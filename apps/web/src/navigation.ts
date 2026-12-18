@@ -5,6 +5,7 @@ import type { Expense, PlanItem, Todo } from "@lovia/domain";
 export type AddTarget = {
     kind: "plan" | "todo" | "doc" | "expense";
     day?: string;
+    name?: string;
     plan?: PlanItem;
     todo?: Todo;
     expense?: Expense;
