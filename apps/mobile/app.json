@@ -11,7 +11,13 @@
     "android": {
       "predictiveBackGestureEnabled": false,
       "package": "app.lovia",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "backgroundColor": "#F6F7FC",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
     },
     "plugins": [
       "expo-router",
@@ -22,8 +28,12 @@
       [
         "expo-splash-screen",
         {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
           "backgroundColor": "#F6F7FC",
           "dark": {
+            "image": "./assets/splash-icon.png",
             "backgroundColor": "#12131A"
           }
         }
@@ -35,6 +45,24 @@
     "scheme": "lovia",
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5eb1db7b-9e94-4492-845e-ceaac8f0032e",
+      "checkAutomatically": "NEVER"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "5eb1db7b-9e94-4492-845e-ceaac8f0032e"
+      }
+    },
+    "icon": "./assets/icon.png"
   }
 }
