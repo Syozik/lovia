@@ -4,7 +4,7 @@ import { useState } from "react";
 
 const MIN_PASSWORD = 8;
 
-export function SignIn() {
+export function SignIn({ note, onBack }: { note?: string; onBack?: () => void }) {
     const [joining, setJoining] = useState(false);
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
@@ -43,7 +43,7 @@ export function SignIn() {
                 <div className="gate-head">
                     <span className="wordmark">lovia</span>
                     <span className="gate-note">
-                        {joining ? "Everything for the trip, in one place." : "Welcome back."}
+                        {note ?? (joining ? "Everything for the trip, in one place." : "Welcome back.")}
                     </span>
                 </div>
 
@@ -108,6 +108,16 @@ export function SignIn() {
                 >
                     {joining ? "I already have an account" : "Create an account"}
                 </button>
+
+                {onBack ? (
+                    <button className="btn btn-ghost gate-about" type="button" onClick={onBack}>
+                        Back to the trip
+                    </button>
+                ) : (
+                    <a className="gate-about" href="/about">
+                        What is lovia?
+                    </a>
+                )}
             </form>
         </main>
     );

@@ -190,6 +190,12 @@ export async function removeMember(tripId: string, memberId: string): Promise<Tr
     return fromJson(await response.json());
 }
 
+export async function unlinkMember(tripId: string, memberId: string): Promise<Trip> {
+    const response = await api().trips[":id"].members[":memberId"].account.$delete({ param: { id: tripId, memberId } });
+    if (!response.ok) throw await apiError(response);
+    return fromJson(await response.json());
+}
+
 export async function addIdea(tripId: string, idea: NewIdea): Promise<Trip> {
     const response = await api().trips[":id"].ideas.$post({ param: { id: tripId }, json: idea });
     if (!response.ok) throw await apiError(response);

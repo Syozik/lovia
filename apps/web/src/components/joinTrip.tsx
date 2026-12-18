@@ -3,34 +3,25 @@ import type { FriendTrip } from "@lovia/domain";
 import { useState } from "react";
 import { friendly } from "../navigation";
 import { selectTrip } from "../selection";
-import { SignIn } from "./signIn";
 
 const NEW = "new";
 
-export function JoinTrip({ token, trip }: { token: string; trip: FriendTrip }) {
+export function JoinTrip({ token, trip, onSignIn }: { token: string; trip: FriendTrip; onSignIn: () => void }) {
     const { data: session, isPending } = useSession();
     const join = useJoinTrip(token);
-    const [signingIn, setSigningIn] = useState(false);
     const [picked, setPicked] = useState<string>(trip.joinable[0]?.id ?? NEW);
     const personal = trip.youId !== null;
 
     if (isPending) return null;
 
     if (!session) {
-        if (signingIn) {
-            return (
-                <div className="join-gate">
-                    <SignIn />
-                </div>
-            );
-        }
         return (
             <section className="panel form">
                 <span className="row-title">Join {trip.name}</span>
                 <span className="row-note">
                     With an account the trip sits in your own lovia, and you can add plans, documents and expenses.
                 </span>
-                <button className="btn btn-primary btn-block" onClick={() => setSigningIn(true)}>
+                <button className="btn btn-primary btn-block" onClick={onSignIn}>
                     Sign in or create an account
                 </button>
             </section>

@@ -1,4 +1,4 @@
-import { useAddMember, useMemberLink, useRemoveMember, useRenameMember } from "@lovia/api";
+import { useAddMember, useMemberLink, useRemoveMember, useRenameMember, useUnlinkMember } from "@lovia/api";
 import { FoldKicker } from "./foldKicker";
 import type { Trip } from "@lovia/domain";
 import { Check, Copy, Link, Trash2 } from "lucide-react";
@@ -43,6 +43,7 @@ function PeopleManage({ trip }: { trip: Trip }) {
     const [copied, setCopied] = useState<string | null>(null);
     const rename = useRenameMember(trip.id);
     const removeMember = useRemoveMember(trip.id);
+    const unlink = useUnlinkMember(trip.id);
     const [renaming, setRenaming] = useState<{ memberId: string; name: string } | null>(null);
     const friends = trip.members.filter((member) => !member.isOwner);
 
@@ -122,6 +123,17 @@ function PeopleManage({ trip }: { trip: Trip }) {
                                     >
                                         <Trash2 size={15} strokeWidth={1.5} aria-hidden />
                                     </button>
+                                    {entry.joined && (
+                                        <button
+                                            className="btn btn-ghost btn-sm"
+                                            type="button"
+                                            title="Takes the trip off their list; what they added stays"
+                                            disabled={unlink.isPending}
+                                            onClick={() => unlink.mutate(renaming.memberId, { onSuccess: () => setRenaming(null) })}
+                                        >
+                                            Remove access
+                                        </button>
+                                    )}
                                     <button className="btn btn-ghost btn-sm" type="button" onClick={() => setRenaming(null)}>
                                         Cancel
                                     </button>

@@ -1,4 +1,4 @@
-import { ApiError, friendDocumentUrl, useFriendTrip, useFriendVote } from "@lovia/api";
+import { ApiError, friendDocumentUrl, useFriendTrip, useFriendVote, useSession } from "@lovia/api";
 import { planByDay } from "@lovia/domain";
 import type { SharedDocument } from "@lovia/domain";
 import { dayRange, documentNote, isImage, list, longDay, yearOf } from "@lovia/view";
@@ -8,6 +8,7 @@ import { DocPreview } from "./docPreview";
 import { FriendMoney } from "./friendMoney";
 import { IdeaList } from "./ideaList";
 import { JoinTrip } from "./joinTrip";
+import { SignIn } from "./signIn";
 import { StayCard } from "./stayCard";
 import { Sheet } from "./sheet";
 
@@ -39,6 +40,8 @@ export function FriendScreen({ token }: { token: string }) {
     const { data: trip, error, isPending } = useFriendTrip(token);
     const vote = useFriendVote(token);
     const [viewingId, setViewingId] = useState<string | null>(null);
+    const [signingIn, setSigningIn] = useState(false);
+    const { data: session } = useSession();
     const viewing = trip?.documents.find((document) => document.id === viewingId);
 
     if (isPending) return <main className="gate" />;
@@ -59,6 +62,10 @@ export function FriendScreen({ token }: { token: string }) {
                 </div>
             </main>
         );
+    }
+
+    if (signingIn && !session) {
+        return <SignIn note={`Sign in or create an account to join ${trip.name}.`} onBack={() => setSigningIn(false)} />;
     }
 
     const days = planByDay(trip).filter((entry) => entry.items.length > 0);
@@ -82,7 +89,7 @@ export function FriendScreen({ token }: { token: string }) {
                     </span>
                 </header>
 
-                <JoinTrip token={token} trip={trip} />
+                <JoinTrip token={token} trip={trip} onSignIn={() => setSigningIn(true)} />
 
                 {trip.ideas.length > 0 && (
                     <section className="section">
@@ -94,7 +101,7 @@ export function FriendScreen({ token }: { token: string }) {
                             ideas={trip.ideas}
                             people={trip.members}
                             me={trip.youId}
-                            busy={vote.isPending}
+                            busy={false}
                             onVote={trip.youId ? (ideaId, optionId) => vote.mutate({ ideaId, optionId }) : undefined}
                         />
                     </section>

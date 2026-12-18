@@ -92,7 +92,7 @@ export function IdeasSection({ trip }: { trip: Trip }) {
                     ideas={trip.ideas}
                     people={trip.members}
                     me={owner?.id ?? null}
-                    busy={vote.isPending}
+                    busy={false}
                     onVote={(ideaId, optionId) => vote.mutate({ ideaId, optionId })}
                     actions={(idea) => (
                         <>

@@ -1,4 +1,4 @@
-import { useTrip } from "@lovia/api";
+import { useTrip, useWarmTrips } from "@lovia/api";
 import { Redirect, Tabs, usePathname, useRouter } from "expo-router";
 import { CalendarDays, FileText, Luggage, Plus, Wallet } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
@@ -26,6 +26,7 @@ export default function TabsLayout() {
     const tripId = useSelectedTrip();
     const pathname = usePathname();
     const { data: trip } = useTrip(tripId ?? null);
+    useWarmTrips();
     useReminders(trip);
     const adding = pathname === "/docs" ? "doc" : pathname === "/money" ? "expense" : "plan";
 

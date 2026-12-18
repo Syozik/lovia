@@ -68,11 +68,25 @@ export async function loadTrip(row: TripRow, viewerId?: string): Promise<Trip> {
     return toTrip(row, await loadParts(row.id), viewerId);
 }
 
+const syncs = new Map<string, Promise<void>>();
+
+function syncLater(tripId: string): void {
+    const next = (syncs.get(tripId) ?? Promise.resolve())
+        .then(async () => {
+            const [fresh] = await db.select().from(trips).where(eq(trips.id, tripId)).limit(1);
+            if (fresh?.lofitSync) await syncTrip(fresh.userId, await loadTrip(fresh));
+        })
+        .catch((error: unknown) => console.error("lofit sync failed", error))
+        .finally(() => {
+            if (syncs.get(tripId) === next) syncs.delete(tripId);
+        });
+    syncs.set(tripId, next);
+}
+
 export async function synced(row: TripRow, viewerId?: string): Promise<Trip> {
     if (!row.lofitSync) return loadTrip(row, viewerId);
-    await syncTrip(row.userId, await loadTrip(row));
-    const [fresh] = await db.select().from(trips).where(eq(trips.id, row.id)).limit(1);
-    return loadTrip(fresh ?? row, viewerId);
+    syncLater(row.id);
+    return loadTrip(row, viewerId);
 }
 
 type ExpenseDraft = Pick<Required<NewExpense>, "kind" | "name" | "amount" | "day" | "paidBy" | "sharedBy">;

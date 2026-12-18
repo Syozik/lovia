@@ -79,7 +79,7 @@ export function IdeasSection({ trip }: { trip: Trip }) {
                                     key={option.id}
                                     accessibilityRole="checkbox"
                                     accessibilityState={{ checked: mine }}
-                                    disabled={vote.isPending || idea.closed}
+                                    disabled={idea.closed}
                                     style={[styles.option, (mine || leading) && styles.optionOn]}
                                     onPress={() => vote.mutate({ ideaId: idea.id, optionId: mine ? null : option.id })}
                                 >

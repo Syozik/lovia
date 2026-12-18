@@ -1,4 +1,4 @@
-import { useAddMember, useMemberLink, useRemoveMember, useRenameMember } from "@lovia/api";
+import { useAddMember, useMemberLink, useRemoveMember, useRenameMember, useUnlinkMember } from "@lovia/api";
 import { FoldSection } from "../components/FoldSection";
 import type { Trip } from "@lovia/domain";
 import * as Clipboard from "expo-clipboard";
@@ -49,6 +49,7 @@ function PeopleManage({ trip }: { trip: Trip }) {
     const [copied, setCopied] = useState<string | null>(null);
     const [adding, setAdding] = useState(false);
     const [name, setName] = useState("");
+    const unlink = useUnlinkMember(trip.id);
     const [editing, setEditing] = useState<string | null>(null);
     const [edited, setEdited] = useState("");
     const friends = trip.members.filter((member) => !member.isOwner);
@@ -187,6 +188,20 @@ function PeopleManage({ trip }: { trip: Trip }) {
                         onSubmitEditing={() => saveName(editing)}
                     />
                     {error && <Text style={ui.error}>{error}</Text>}
+                    {trip.members.find((member) => member.id === editing)?.joined && (
+                        <View style={ui.form}>
+                            <Text style={ui.rowNote}>
+                                They joined with their own account. Removing access takes the trip off their list; what
+                                they added stays.
+                            </Text>
+                            <Button
+                                variant="secondary"
+                                label={unlink.isPending ? "One moment…" : "Remove their access"}
+                                disabled={unlink.isPending}
+                                onPress={() => unlink.mutate(editing)}
+                            />
+                        </View>
+                    )}
                     <SheetActions>
                         <Button
                             variant="danger"

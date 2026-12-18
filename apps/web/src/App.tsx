@@ -1,4 +1,4 @@
-import { ApiError, signOut, useSession, useTrip } from "@lovia/api";
+import { ApiError, signOut, useSession, useTrip, useWarmTrips } from "@lovia/api";
 import { SettingsSheet } from "./components/settingsSheet";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -30,6 +30,7 @@ const backFromLofit = new URLSearchParams(window.location.search).has("lofit");
 if (backFromLofit) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
 
 function TripShell({ tripId, onSignOut }: { tripId: string; onSignOut: () => void }) {
+    useWarmTrips();
     const [settings, setSettings] = useState(false);
     const { data: trip, error } = useTrip(tripId);
     const [tab, setTab] = useState<TabName>(backFromLofit ? "money" : "trip");

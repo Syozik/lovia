@@ -60,6 +60,8 @@ export {
     useFriendTrip,
     useJoinTrip,
     useLeaveTrip,
+    useWarmTrips,
+    useUnlinkMember,
     useFriendVote,
     useMemberLink,
     useReadBooking,
