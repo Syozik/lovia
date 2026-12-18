@@ -1,0 +1,28 @@
+{
+    "name": "@lovia/api",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "main": "./src/index.ts",
+    "types": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "typecheck": "tsc -p tsconfig.json"
+    },
+    "dependencies": {
+        "@lovia/domain": "workspace:^",
+        "better-auth": "1.7.7",
+        "hono": "^4.13.14"
+    },
+    "devDependencies": {
+        "@lovia/server": "workspace:*",
+        "@tanstack/react-query": "^5.105.0",
+        "react": "^19.3.0"
+    },
+    "peerDependencies": {
+        "@tanstack/react-query": "^5.105.0",
+        "react": "^19.2.8"
+    }
+}
